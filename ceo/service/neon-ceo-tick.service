@@ -1,0 +1,13 @@
+[Unit]
+Description=Neon Legacies CEO - catch-up tick (runs even if the daemon is down)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/neon-legacies
+ExecStart=/usr/bin/env python3 -m ceo.cli tick
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=50%
+MemoryMax=3G
+SyslogIdentifier=neon-ceo-tick

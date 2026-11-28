@@ -1,0 +1,329 @@
+"""Command line for the CEO: run it, look at it, ask it, approve it.
+
+    python -m ceo.cli run                 # the daemon (this is the always-alive bit)
+    python -m ceo.cli tick                # one pass, for cron/Task Scheduler/tests
+    python -m ceo.cli status              # heartbeat, queue, approvals, spend
+    python -m ceo.cli brief               # today's brief, built from the ledger
+    python -m ceo.cli org                 # the workforce as a tree
+    python -m ceo.cli ask developer "..." # one agent, one answer
+    python -m ceo.cli approvals           # what is waiting on a human
+    python -m ceo.cli approve <id> --yes  # decide one
+    python -m ceo.cli doctor              # is this machine ready?
+    python -m ceo.cli models              # what to pull, given this RAM
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+from datetime import datetime
+from typing import List, Optional
+
+from . import prompts, scheduler
+from .daemon import AlreadyRunning, Daemon
+from .router import detect_ram_gb, tier_for
+from .state import Ledger, parse, utcnow
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _daemon(args) -> Daemon:
+    return Daemon(root=getattr(args, "root", ROOT) or ROOT,
+                  config_path=getattr(args, "config", None) or None)
+
+
+def _ledger(args) -> Ledger:
+    daemon = _daemon(args)
+    return daemon.ledger
+
+
+def _age(seconds: float) -> str:
+    if seconds < 120:
+        return f"{int(seconds)}s"
+    if seconds < 7200:
+        return f"{int(seconds / 60)}m"
+    return f"{seconds / 3600:.1f}h"
+
+
+# --------------------------------------------------------------------------- run
+def cmd_run(args) -> int:
+    daemon = _daemon(args)
+    try:
+        return daemon.run_forever()
+    except AlreadyRunning as exc:
+        print(f"already alive: {exc}")
+        return 0
+
+
+def cmd_tick(args) -> int:
+    daemon = _daemon(args)
+    stats = daemon.tick()
+    print(json.dumps(stats, indent=2, ensure_ascii=False))
+    return 0
+
+
+# ------------------------------------------------------------------------ status
+def cmd_status(args) -> int:
+    daemon = _daemon(args)
+    ledger = daemon.ledger
+    beat = ledger.last_heartbeat()
+    now = datetime.now(utcnow().tzinfo)
+    age = (now - parse(beat["ts"])).total_seconds() if beat else None
+    stale_after = int(daemon.config.get("heartbeat_stale_after", 180))
+    alive = age is not None and age <= stale_after
+    counts = ledger.counts() or {}
+    approvals = ledger.open_approvals()
+    spend = ledger.tokens_today()
+
+    print(f"CEO        {'ALIVE' if alive else 'NOT RUNNING'}"
+          + (f" (last beat {_age(age)} ago, pid {beat['pid']})" if beat else " (never started)"))
+    print(f"model tier {daemon.router.tier} | ollama {daemon.router.availability()['ollama_up']}"
+          f" | cloud tokens today {spend}")
+    print(f"queue      " + (", ".join(f"{k}={v}" for k, v in sorted(counts.items()))
+                           or "empty"))
+    print(f"approvals  {len(approvals)} open")
+    for approval in approvals[:5]:
+        print(f"   [{approval['kind']}] {approval['agent']}: "
+              f"{approval['reason'][:90]} ({approval['id']})")
+    rows = ledger.query("SELECT agent,status,title,artifact FROM tasks "
+                        "ORDER BY created_at DESC LIMIT 5")
+    if rows:
+        print("last tasks")
+        for row in rows:
+            print(f"   {row['status']:<10} {row['agent']:<16} {row['title'][:60]}")
+    print(f"brief      {daemon.write_brief()}")
+    return 0 if alive or not args.strict else 1
+
+
+def cmd_brief(args) -> int:
+    daemon = _daemon(args)
+    path = os.path.join(daemon.root, daemon.write_brief(force=args.force))
+    print(open(path, encoding="utf-8").read())
+    return 0
+
+
+# --------------------------------------------------------------------------- org
+def cmd_org(args) -> int:
+    org, agents = prompts.load_org(ROOT)
+    by_id = {agent["id"]: agent for agent in agents}
+    print(f"{org['company']} - {len(divisions_agents(org))} agents, "
+          f"{len(org['divisions'])} divisions, budget R{org['budget']['cash_per_month']}")
+    for division in org["divisions"]:
+        print(f"\n{division['name']}  ({division['revenue_role']})")
+        print(f"  mandate: {division['mandate']}")
+        for agent_id in division["agents"]:
+            agent = by_id[agent_id]
+            veto = " [VETO]" if agent.get("veto") else ""
+            print(f"  - {agent_id:<17} {agent['title']}{veto}")
+            if args.verbose:
+                print(f"      {agent['mission']}")
+                for item in agent.get("responsibilities", []):
+                    print(f"      * {item}")
+                for handoff in agent.get("handoffs", []):
+                    print(f"      -> {handoff['to']}: {handoff['artifact']}")
+    return 0
+
+
+def divisions_agents(org) -> List[str]:
+    return [agent for division in org["divisions"] for agent in division["agents"]]
+# -------------------------------------------------------------------------- ask
+def cmd_ask(args) -> int:
+    daemon = _daemon(args)
+    agent = daemon.by_id.get(args.agent)
+    if not agent:
+        print(f"no such agent: {args.agent}\navailable: {', '.join(daemon.agent_ids)}")
+        return 2
+    messages = [
+        {"role": "system", "content": prompts.system_prompt(agent, daemon.org, daemon.agent_ids)},
+        {"role": "user", "content": prompts.task_prompt(
+            {"id": "ad-hoc", "title": args.message, "kind": "plan", "priority": 5},
+            daemon.ledger.digest(), daemon.ledger.open_approvals(),
+            daemon.ledger.recent_results(agent["id"], 2))},
+    ]
+    answer = daemon.router.answer(agent["id"], agent.get("model_class", "reason"), messages)
+    if not answer.text:
+        print("no backend answered. `python -m ceo.cli doctor` will say why.")
+        for attempt in answer.attempts:
+            print(f"  {attempt.backend}: {attempt.error}")
+        return 1
+    print(answer.text)
+    print(f"\n-- {answer.backend} | {answer.tokens} tokens", file=sys.stderr)
+    return 0
+
+
+# -------------------------------------------------------------------- approvals
+def cmd_approvals(args) -> int:
+    ledger = _ledger(args)
+    open_items = ledger.open_approvals()
+    if not open_items:
+        print("nothing waiting on you")
+        return 0
+    for item in open_items:
+        print(f"{item['id']}  [{item['kind']}]  {item['agent']}  {item['created_at']}")
+        print(f"   {item['reason']}\n")
+    return 0
+
+
+def cmd_approve(args) -> int:
+    ledger = _ledger(args)
+    ok = ledger.decide(args.id, approve=not args.no, note=args.note or "")
+    if not ok:
+        print("no open approval with that id")
+        return 1
+    print(("approved " if not args.no else "rejected ") + args.id)
+    return 0
+
+# ----------------------------------------------------------------------- doctor
+def cmd_doctor(args) -> int:
+    daemon = _daemon(args)
+    router = daemon.router
+    availability = router.availability()
+    problems: List[str] = []
+    notes: List[str] = []
+
+    python_ok = sys.version_info >= (3, 8)
+    print(f"python      {sys.version.split()[0]} {'ok' if python_ok else 'TOO OLD'}")
+    if not python_ok:
+        problems.append("python 3.8+ required")
+
+    ram = detect_ram_gb()
+    print(f"ram         {ram:.1f} GB -> tier {tier_for(ram)} (router uses {router.tier})")
+    print(f"ledger      {daemon.db_path}")
+    writable = os.access(os.path.dirname(daemon.db_path), os.W_OK)
+    print(f"            {'writable' if writable else 'NOT WRITABLE'}")
+    if not writable:
+        problems.append("ceo/var is not writable")
+
+    free_gb = shutil.disk_usage(daemon.root).free / 1024 ** 3
+    print(f"disk free   {free_gb:.1f} GB")
+    if free_gb < 5:
+        problems.append("under 5 GB free - models need room")
+
+    print(f"ollama      {availability['ollama_url']} -> "
+          f"{'up' if availability['ollama_up'] else 'DOWN'}")
+    if not availability["ollama_up"]:
+        problems.append("ollama is not answering; start it with `ollama serve`")
+    else:
+        installed = set(availability["installed"])
+        for model in availability["wanted"]:
+            print(f"  model     {model:<24} {'ok' if model in installed else 'missing'}")
+            if model not in installed:
+                notes.append(f"ollama pull {model}")
+    print(f"cloud keys  {', '.join(availability['cloud_keys']) or 'none (fully offline)'}")
+    print(f"cloud spend {availability['cloud_tokens_today']} / {availability['cloud_cap']}"
+          " tokens today")
+
+    beat = daemon.ledger.last_heartbeat()
+    if beat:
+        age = (datetime.now(utcnow().tzinfo) - parse(beat["ts"])).total_seconds()
+        stale = int(daemon.config.get("heartbeat_stale_after", 180))
+        print(f"heartbeat   {_age(age)} ago ({'alive' if age <= stale else 'STALE'})")
+        if age > stale:
+            problems.append("heartbeat is stale - the supervisor is not running")
+    else:
+        problems.append("no heartbeat yet; run `python -m ceo.cli run` under a supervisor")
+
+    print(f"quiet hours {daemon.config.get('quiet_hours')}")
+    specs_ok = True
+    for agent in daemon.agents:
+        for spec in agent.get("cadence", []):
+            try:
+                scheduler.parse_spec(spec)
+            except scheduler.SpecError as exc:
+                specs_ok = False
+                problems.append(str(exc))
+    print(f"schedule    {'all specs parse' if specs_ok else 'BROKEN SPEC'}")
+
+    if notes:
+        print("\nto pull the missing models:")
+        for note in dict.fromkeys(notes):
+            print(f"  {note}")
+    if problems:
+        print("\nproblems:")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    print("\nall good - this machine can run the CEO")
+    return 0
+
+
+def cmd_models(args) -> int:
+    daemon = _daemon(args)
+    ram = detect_ram_gb()
+    configured = daemon.config.get("ram_tier")
+    tier = args.tier or (configured if configured in ("low", "mid", "high")
+                         else tier_for(ram))
+    table = daemon.config["models"][tier]
+    print(f"RAM {ram:.1f} GB -> tier {tier}. Nothing here costs money.\n")
+    purposes = {"reason": "planning, drafting, judgement",
+                "fast": "triage, routing, digests",
+                "code": "software work",
+                "vision": "reading screenshots and design proofs",
+                "embed": "memory and search"}
+    for model_class, model in table.items():
+        print(f"  {model_class:<8} {model:<26} {purposes.get(model_class, '')}")
+    print("\npull:")
+    for model in dict.fromkeys(table.values()):
+        print(f"  ollama pull {model}")
+    print(f"\nor: ./ceo/scripts/pull-models.sh {tier}")
+    return 0
+
+
+
+
+# -------------------------------------------------------------------------- main
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="ceo", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--root", default=ROOT, help="repository root")
+    parser.add_argument("--config", default=None,
+                        help="alternative config file (default: ceo/config.json)")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("run", help="run the always-alive daemon").set_defaults(func=cmd_run)
+    sub.add_parser("tick", help="one pass, then exit").set_defaults(func=cmd_tick)
+
+    status = sub.add_parser("status", help="what is happening")
+    status.add_argument("--strict", action="store_true",
+                        help="exit 1 when the daemon is not alive")
+    status.set_defaults(func=cmd_status)
+
+    brief = sub.add_parser("brief", help="today's brief")
+    brief.add_argument("--force", action="store_true")
+    brief.set_defaults(func=cmd_brief)
+
+    org = sub.add_parser("org", help="the workforce tree")
+    org.add_argument("--verbose", action="store_true", help="include JDs and handoffs")
+    org.set_defaults(func=cmd_org)
+
+    ask = sub.add_parser("ask", help="one agent, one answer")
+    ask.add_argument("agent")
+    ask.add_argument("message")
+    ask.set_defaults(func=cmd_ask)
+
+    sub.add_parser("approvals", help="what waits on a human").set_defaults(func=cmd_approvals)
+
+    approve = sub.add_parser("approve", help="decide one approval")
+    approve.add_argument("id")
+    approve.add_argument("--yes", action="store_true", help="approve it (default)")
+    approve.add_argument("--no", action="store_true", help="reject instead")
+    approve.add_argument("--note", default="")
+    approve.set_defaults(func=cmd_approve)
+
+    sub.add_parser("doctor", help="is this machine ready").set_defaults(func=cmd_doctor)
+
+    models = sub.add_parser("models", help="which free models, for this RAM")
+    models.add_argument("--tier", choices=["low", "mid", "high"])
+    models.set_defaults(func=cmd_models)
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

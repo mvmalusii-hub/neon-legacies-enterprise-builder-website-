@@ -12,3 +12,12 @@ __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
+
+# CEO runtime state: the ledger, artifacts, briefs and logs are local by
+# design - they hold client names, prices and personal notes. Never published,
+# never committed. Back it up by copying these two paths.
+ceo/var/
+*.db
+*.db-wal
+*.db-shm
+ceo.lock

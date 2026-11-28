@@ -1,0 +1,14 @@
+[Unit]
+Description=Neon Legacies CEO - catch-up tick every 10 minutes
+
+[Timer]
+# The daemon is the primary loop. This timer is the second pair of braces: if the
+# daemon is down (no systemd user session yet, a bad restart, a laptop resumed
+# badly) the clock jobs still get served, because the ledger de-duplicates them.
+OnBootSec=3min
+OnUnitActiveSec=10min
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
