@@ -406,10 +406,17 @@
         var button = $('uploadButton');
         setBusy(button, true, 'Uploading…');
         try {
+            var declared = file.type || 'application/octet-stream';
+            // Vercel parses JSON and urlencoded request bodies before the
+            // function runs, which would rewrite those files. Send the bytes
+            // raw and carry the real type in x-content-type.
+            var rawTypes = ['application/json', 'application/x-www-form-urlencoded'];
             await api('/api/uploads', {
                 method: 'POST',
                 headers: {
-                    'content-type': file.type || 'application/octet-stream',
+                    'content-type': rawTypes.indexOf(declared) === -1
+                        ? declared : 'application/octet-stream',
+                    'x-content-type': declared,
                     'x-filename': encodeURIComponent(file.name)
                 },
                 body: file

@@ -105,12 +105,16 @@ async function create(ctx, db) {
         : null;
 
     const sha256 = crypto.createHash('sha256').update(raw).digest('hex');
+    // x-content-type wins because the browser sends JSON/urlencoded files as
+    // application/octet-stream to stop Vercel parsing (and rewriting) them.
+    const contentType = cleanContentType(
+        headers['x-content-type'] || headers['content-type']);
     const result = await db.query(
         `insert into uploads
             (user_id, filename, content_type, byte_size, sha256, data, expires_at)
          values ($1, $2, $3, $4, $5, $6::bytea, $7)
          returning id, filename, content_type, byte_size, sha256, created_at, expires_at`,
-        [session.user.id, filename, cleanContentType(headers['content-type']),
+        [session.user.id, filename, contentType,
             raw.length, sha256, raw, expiresAt]
     );
 

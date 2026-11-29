@@ -320,14 +320,19 @@ test('uploads store bytes, download them back, and stay private', async () => {
 
     const created = await route(ctx('POST', '/api/uploads', {
         cookie,
-        headers: { 'x-filename': 'Test%20Doc.pdf', 'content-type': 'application/pdf' },
+        headers: {
+            'x-filename': 'Test%20Doc.pdf',
+            // What the browser sends: raw bytes so Vercel cannot rewrite them.
+            'content-type': 'application/octet-stream',
+            'x-content-type': 'application/pdf'
+        },
         body: bytes
     }), db);
     assert.equal(created.status, 201);
     const upload = payload(created).upload;
     assert.equal(upload.filename, 'Test Doc.pdf', 'name decoded, path stripped');
     assert.equal(upload.byteSize, bytes.length);
-    assert.equal(upload.contentType, 'application/pdf');
+    assert.equal(upload.contentType, 'application/pdf', 'x-content-type wins');
 
     const download = await route(ctx('GET', '/api/uploads/' + upload.id, { cookie }), db);
     assert.equal(download.status, 200);
@@ -364,6 +369,24 @@ test('uploads store bytes, download them back, and stay private', async () => {
     assert.equal(removed.status, 204);
     const gone = await route(ctx('GET', '/api/uploads/' + upload.id, { cookie }), db);
     assert.equal(gone.status, 404);
+
+    // A JSON file keeps its exact bytes (Vercel never gets to parse it).
+    const jsonBytes = Buffer.from('{"company": "Acme", "vat":  "4900123456"}', 'utf8');
+    const jsonUpload = await route(ctx('POST', '/api/uploads', {
+        cookie,
+        headers: {
+            'x-filename': 'company.json',
+            'content-type': 'application/octet-stream',
+            'x-content-type': 'application/json'
+        },
+        body: jsonBytes
+    }), db);
+    assert.equal(jsonUpload.status, 201);
+    assert.equal(payload(jsonUpload).upload.contentType, 'application/json');
+    const jsonBack = await route(ctx('GET',
+        '/api/uploads/' + payload(jsonUpload).upload.id, { cookie }), db);
+    assert.equal(jsonBack.body.toString('utf8'), jsonBytes.toString('utf8'),
+        'whitespace preserved, no re-encoding');
 });
 
 test('the daily job needs the secret and purges expired data', async () => {
