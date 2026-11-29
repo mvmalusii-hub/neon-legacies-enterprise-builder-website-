@@ -31,6 +31,8 @@ jobs:
         run: python -c "import ceo.cli, ceo.daemon, ceo.router, ceo.prompts"
       - name: Unit tests
         run: python -m unittest discover -s ceo/tests -t . -v
+      - name: Delivered packs must match their published document counts
+        run: python -m ceo.cli packs validate --all
       - name: Security scan - nothing critical (leaked key, exposed source)
         run: python -m ceo.cli security --fail-on critical
       - name: The front door must queue work

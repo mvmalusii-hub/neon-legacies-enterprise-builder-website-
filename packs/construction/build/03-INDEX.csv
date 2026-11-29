@@ -1,0 +1,85 @@
+no,category,document,kind,status,owner_note
+1,Core compliance,CIPC CoR14.1,form,pro,needs a registered professional
+2,Core compliance,MOI,form,pro,needs a registered professional
+3,Core compliance,CIPC CoR14.3,form,pro,needs a registered professional
+4,Core compliance,SARS tax registration,form,evidence,client supplies the certificate/licence
+5,Core compliance,Tax Compliance Status (TCS),certificate,evidence,client supplies the certificate/licence
+6,Core compliance,EMP501,form,pro,needs a registered professional
+7,Core compliance,IRP6 provisional tax,form,pro,needs a registered professional
+8,Core compliance,VAT registration,form,evidence,client supplies the certificate/licence
+9,Core compliance,COIDA registration,certificate,evidence,client supplies the certificate/licence
+10,Core compliance,Letter of Good Standing (LOGS),certificate,evidence,client supplies the certificate/licence
+11,Core compliance,UIF registration,form,evidence,client supplies the certificate/licence
+12,Core compliance,ROE submission,form,pro,needs a registered professional
+13,Core compliance,B-BBEE affidavit,certificate,pro,needs a registered professional
+14,Core compliance,B-BBEE certificate,certificate,pro,needs a registered professional
+15,Core compliance,POPIA documentation,policy,draft,Neon Legacies drafts it
+16,Core compliance,employment contracts,form,pro,needs a registered professional
+17,Core compliance,risk assessment,form,draft,Neon Legacies drafts it
+18,Core compliance,insurance certificate,certificate,evidence,client supplies the certificate/licence
+19,"CIDB, tenders and capability",CIDB registration certificate,certificate,evidence,client supplies the certificate/licence
+20,"CIDB, tenders and capability",CIDB grading report,report,evidence,client supplies the certificate/licence
+21,"CIDB, tenders and capability",Company capability statement,letter,draft,Neon Legacies drafts it
+22,"CIDB, tenders and capability",Project portfolio and references,report,draft,Neon Legacies drafts it
+23,"CIDB, tenders and capability",Tender register,register,register,log the client keeps running
+24,"CIDB, tenders and capability",Tender submission checklist,form,form,"blank template, client completes"
+25,"CIDB, tenders and capability",Prequalification questionnaire,form,form,"blank template, client completes"
+26,"CIDB, tenders and capability",Professional indemnity certificate,certificate,evidence,client supplies the certificate/licence
+27,Contracts and commercial,Main contract selection sheet (JBCC / SAICE / GCC),form,pro,needs a registered professional
+28,Contracts and commercial,Scope of works and specifications,report,draft,Neon Legacies drafts it
+29,Contracts and commercial,Bill of quantities template,form,form,"blank template, client completes"
+30,Contracts and commercial,Variation order procedure,procedure,draft,Neon Legacies drafts it
+31,Contracts and commercial,Site instruction template,form,form,"blank template, client completes"
+32,Contracts and commercial,Progress claim and payment certificate,form,sign,needs the client's signature or stamp
+33,Contracts and commercial,Retention and guarantee schedule,register,register,log the client keeps running
+34,Contracts and commercial,Subcontractor agreement,form,pro,needs a registered professional
+35,Contracts and commercial,Professional appointment letters,letter,pro,needs a registered professional
+36,Health and safety,Health and safety policy,policy,draft,Neon Legacies drafts it
+37,Health and safety,Baseline risk assessment,form,draft,Neon Legacies drafts it
+38,Health and safety,Site-specific risk assessment,form,draft,Neon Legacies drafts it
+39,Health and safety,Project health and safety plan,plan,draft,Neon Legacies drafts it
+40,Health and safety,Fall protection plan,plan,draft,Neon Legacies drafts it
+41,Health and safety,Excavation permit and register,register,register,log the client keeps running
+42,Health and safety,Hot work permit,form,form,"blank template, client completes"
+43,Health and safety,Confined space entry permit,form,form,"blank template, client completes"
+44,Health and safety,Scaffold inspection register,register,register,log the client keeps running
+45,Health and safety,Ladder and access equipment register,register,register,log the client keeps running
+46,Health and safety,PPE issue register,register,register,log the client keeps running
+47,Health and safety,Toolbox talk register,register,register,log the client keeps running
+48,Health and safety,Incident and accident register,register,register,log the client keeps running
+49,Health and safety,OHS committee minutes template,form,form,"blank template, client completes"
+50,Health and safety,Legal appointments register (16.2 and others),register,sign,needs the client's signature or stamp
+51,Site operations and quality,Site diary,register,register,log the client keeps running
+52,Site operations and quality,Daily labour and plant return,form,form,"blank template, client completes"
+53,Site operations and quality,Site visitors register,register,register,log the client keeps running
+54,Site operations and quality,Material delivery register,register,register,log the client keeps running
+55,Site operations and quality,Concrete cube test register,register,register,log the client keeps running
+56,Site operations and quality,Snag list and defects register,register,register,log the client keeps running
+57,Site operations and quality,Quality inspection checklist,form,form,"blank template, client completes"
+58,Site operations and quality,Method statements,procedure,draft,Neon Legacies drafts it
+59,Site operations and quality,Construction programme,plan,draft,Neon Legacies drafts it
+60,Site operations and quality,As-built drawing register,register,register,log the client keeps running
+61,Site operations and quality,Electrical certificate of compliance register,register,evidence,client supplies the certificate/licence
+62,Site operations and quality,Handover and O&M manual,manual,draft,Neon Legacies drafts it
+63,Environmental and municipal,Environmental management plan,plan,draft,Neon Legacies drafts it
+64,Environmental and municipal,Waste and rubble disposal register,register,register,log the client keeps running
+65,Environmental and municipal,Water and dust suppression record,register,register,log the client keeps running
+66,Environmental and municipal,Municipal building plan approval,certificate,evidence,client supplies the certificate/licence
+67,Environmental and municipal,Occupancy certificate,certificate,evidence,client supplies the certificate/licence
+68,Environmental and municipal,NHBRC enrolment certificate,certificate,evidence,client supplies the certificate/licence
+69,Environmental and municipal,Site establishment and layout plan,plan,draft,Neon Legacies drafts it
+70,Labour and people,Induction and training register,register,register,log the client keeps running
+71,Labour and people,Subcontractor labour compliance pack,report,draft,Neon Legacies drafts it
+72,Labour and people,Skills development and SETA registration,certificate,evidence,client supplies the certificate/licence
+73,Labour and people,Workplace skills plan,form,draft,Neon Legacies drafts it
+74,Labour and people,Disciplinary code and procedure,procedure,pro,needs a registered professional
+75,Labour and people,Leave and attendance register,register,register,log the client keeps running
+76,Labour and people,Organogram and job descriptions,report,draft,Neon Legacies drafts it
+77,Labour and people,Bargaining council registration,certificate,evidence,client supplies the certificate/licence
+78,"Plant, equipment and vehicles",Plant and equipment register,register,register,log the client keeps running
+79,"Plant, equipment and vehicles",Maintenance and inspection log,register,register,log the client keeps running
+80,"Plant, equipment and vehicles",Operator competency certificates,certificate,evidence,client supplies the certificate/licence
+81,"Plant, equipment and vehicles",Vehicle and transport permits,certificate,evidence,client supplies the certificate/licence
+82,Finance and close-out,Credit application and terms of trade,form,form,"blank template, client completes"
+83,Finance and close-out,Debtors and retention ledger,register,register,log the client keeps running
+84,Finance and close-out,Site imprest and petty cash register,register,register,log the client keeps running

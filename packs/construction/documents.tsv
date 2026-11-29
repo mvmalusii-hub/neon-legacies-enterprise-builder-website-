@@ -1,0 +1,71 @@
+# Construction - industry documents (the 18 core documents are added automatically)
+# format: category<TAB>document<TAB>kind<TAB>status
+# kind:   policy plan procedure register form report certificate letter manual
+# status: draft form register sign pro evidence
+CIDB, tenders and capability	CIDB registration certificate	certificate	evidence
+CIDB, tenders and capability	CIDB grading report	report	evidence
+CIDB, tenders and capability	Company capability statement	letter	draft
+CIDB, tenders and capability	Project portfolio and references	report	draft
+CIDB, tenders and capability	Tender register	register	register
+CIDB, tenders and capability	Tender submission checklist	form	form
+CIDB, tenders and capability	Prequalification questionnaire	form	form
+CIDB, tenders and capability	Professional indemnity certificate	certificate	evidence
+Contracts and commercial	Main contract selection sheet (JBCC / SAICE / GCC)	form	pro
+Contracts and commercial	Scope of works and specifications	report	draft
+Contracts and commercial	Bill of quantities template	form	form
+Contracts and commercial	Variation order procedure	procedure	draft
+Contracts and commercial	Site instruction template	form	form
+Contracts and commercial	Progress claim and payment certificate	form	sign
+Contracts and commercial	Retention and guarantee schedule	register	register
+Contracts and commercial	Subcontractor agreement	form	pro
+Contracts and commercial	Professional appointment letters	letter	pro
+Health and safety	Health and safety policy	policy	draft
+Health and safety	Baseline risk assessment	form	draft
+Health and safety	Site-specific risk assessment	form	draft
+Health and safety	Project health and safety plan	plan	draft
+Health and safety	Fall protection plan	plan	draft
+Health and safety	Excavation permit and register	register	register
+Health and safety	Hot work permit	form	form
+Health and safety	Confined space entry permit	form	form
+Health and safety	Scaffold inspection register	register	register
+Health and safety	Ladder and access equipment register	register	register
+Health and safety	PPE issue register	register	register
+Health and safety	Toolbox talk register	register	register
+Health and safety	Incident and accident register	register	register
+Health and safety	OHS committee minutes template	form	form
+Health and safety	Legal appointments register (16.2 and others)	register	sign
+Site operations and quality	Site diary	register	register
+Site operations and quality	Daily labour and plant return	form	form
+
+Site operations and quality	Site visitors register	register	register
+Site operations and quality	Material delivery register	register	register
+Site operations and quality	Concrete cube test register	register	register
+Site operations and quality	Snag list and defects register	register	register
+Site operations and quality	Quality inspection checklist	form	form
+Site operations and quality	Method statements	procedure	draft
+Site operations and quality	Construction programme	plan	draft
+Site operations and quality	As-built drawing register	register	register
+Site operations and quality	Electrical certificate of compliance register	register	evidence
+Site operations and quality	Handover and O&M manual	manual	draft
+Environmental and municipal	Environmental management plan	plan	draft
+Environmental and municipal	Waste and rubble disposal register	register	register
+Environmental and municipal	Water and dust suppression record	register	register
+Environmental and municipal	Municipal building plan approval	certificate	evidence
+Environmental and municipal	Occupancy certificate	certificate	evidence
+Environmental and municipal	NHBRC enrolment certificate	certificate	evidence
+Environmental and municipal	Site establishment and layout plan	plan	draft
+Labour and people	Induction and training register	register	register
+Labour and people	Subcontractor labour compliance pack	report	draft
+Labour and people	Skills development and SETA registration	certificate	evidence
+Labour and people	Workplace skills plan	form	draft
+Labour and people	Disciplinary code and procedure	procedure	pro
+Labour and people	Leave and attendance register	register	register
+Labour and people	Organogram and job descriptions	report	draft
+Labour and people	Bargaining council registration	certificate	evidence
+Plant, equipment and vehicles	Plant and equipment register	register	register
+Plant, equipment and vehicles	Maintenance and inspection log	register	register
+Plant, equipment and vehicles	Operator competency certificates	certificate	evidence
+Plant, equipment and vehicles	Vehicle and transport permits	certificate	evidence
+Finance and close-out	Credit application and terms of trade	form	form
+Finance and close-out	Debtors and retention ledger	register	register
+Finance and close-out	Site imprest and petty cash register	register	register

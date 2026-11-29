@@ -383,7 +383,51 @@ and it says which checks ran so a green report is never mistaken for safety.
 
 ---
 
-## 8. Command sheet
+## 8. Industry packs: the product that ships the day it lands
+
+Three packs are complete and can be handed to a client today — **Construction 84**,
+**Healthcare 92**, **Retail 76** documents. Each pack is four files
+(`packs/<industry>/build/`): the cover and scope, the numbered roadmap, the folder
+tree and naming convention, and a CSV index.
+
+The number is not typed twice. `ceo/packs.py` reads the same
+`neon_agents/agents/neon_industries.json` the website is generated from, adds the
+industry list, and **refuses to build** if the result is not exactly the published
+size, contains a duplicate, uses an unknown kind or status, makes a claim we cannot
+support ("guaranteed", "100% compliant"), or leaves one of that sector's licences
+unrepresented. A client can never receive an 83-document pack while the site sells
+84.
+
+```bash
+ceo packs list --all                    # 3 ready, 23 not started (honest)
+ceo packs validate --all                # exit 1 if any delivered pack is broken
+ceo packs build --industry construction --force
+ceo packs validate --all && git status  # what CI runs
+```
+
+Each row carries a **status** that is the honesty mechanism, and the cover states
+the count in plain language — "13 of 84 items need a professional or a body":
+
+| status | meaning |
+|---|---|
+| `draft` | Neon Legacies drafts it |
+| `form` | blank template the client completes |
+| `register` | log the client keeps running |
+| `sign` | needs the client's signature or stamp |
+| `pro` | needs a registered professional |
+| `evidence` | client supplies the certificate/licence |
+
+**IP warning:** this repository is public, so the full document lists are
+readable. `packs` is in the Pages exclude list and `ceo security` fails if that
+ever changes — but if the lists are the product, move `packs/` to a private repo.
+The generator does not care where it lives.
+
+`packs/README.md` has the 10-minute delivery script, the price ladder, and the
+exact sentence to say when a client asks whether the pack makes them compliant.
+
+---
+
+## 9. Command sheet
 
 The wrapper means you never type `python -m`:
 
@@ -401,13 +445,16 @@ ceo org --verbose                      # the workforce + job descriptions + hand
 ceo add admin_manager "Fulfil order #1 - Construction roadmap" \
     --payload industry=Construction --priority 9
 ceo tell developer "scope a fix for the order-form bug"
+ceo packs list --all                   # 3 ready, 23 not started
+ceo packs validate --all               # refuses a wrong-size or duplicate pack
+ceo packs build --industry construction --force   # writes packs/construction/build/
 ceo security                           # scan now, human-readable
 ceo security --online --fail-on critical   # probe the live site for exposed source
 ceo approvals                          # what is waiting on you
 ceo approve <id> --yes                 # decide one
 ceo doctor                             # readiness, with fixes
 ceo models                             # free models for this RAM
-python3 -m unittest discover -s ceo/tests -t .   # 91 tests, no network, no key
+python3 -m unittest discover -s ceo/tests -t .   # 111 tests, no network, no key
 ```
 
 Every `ceo ...` line also works as `python3 -m ceo.cli ...`; the wrapper just
@@ -429,7 +476,7 @@ Or let a real event do it: point the Apps Script intake at a webhook that runs
 
 ---
 
-## 9. The R0 plan — first four weeks
+## 10. The R0 plan — first four weeks
 
 The machine cannot conjure a client. It can make sure nothing is dropped, and
 that the cheapest thing that earns a rand is always in front of you.
@@ -463,7 +510,7 @@ and rejects any spend that an order has not already covered.
 
 ---
 
-## 10. What this is not
+## 11. What this is not
 
 * **Not a lawyer, accountant or tax practitioner.** The site says so; every
   document agent says so. It drafts, it does not certify.
@@ -477,7 +524,7 @@ and rejects any spend that an order has not already covered.
 
 ---
 
-## 11. Files and tests
+## 12. Files and tests
 
 ```
 ceo/
@@ -492,12 +539,14 @@ ceo/
 ├── prompts.py             JD → prompt; strict HANDOFF parsing
 ├── security.py            deterministic scan: secrets, exposure, permissions,
 │                          headers, listeners, backups, online probe + redaction
+├── packs.py               industry packs: validate against the published count,
+│                          render cover + roadmap + folder tree + CSV index
 ├── cli.py                 run · tick · status · brief · org · ask · approvals · doctor · models
 ├── bin/ceo + ../../ceo.cmd wrappers so you type `ceo doctor`, not `python -m ...`
 ├── scripts/pull-models.sh free models that fit this machine
 ├── service/               systemd units + timer, launchd plist, Windows tasks, install.sh
 ├── workflows/ceo-tests.yml CI copy - installed by install-workflows.sh
-└── tests/                 91 tests: cadence, leases, handoffs, gates, quiet hours
+└── tests/                 111 tests: cadence, leases, handoffs, gates, quiet hours
 ```
 
 CI needs one command, because GitHub only runs workflows from
@@ -509,7 +558,7 @@ allowed to write that path (the same limitation `neon_agents/` documented):
 ./ceo/install-workflows.sh --commit   # copy and commit, then: git push
 ```
 
-It needs no secrets: the job compiles the package, runs all 91 tests, checks the
+It needs no secrets: the job compiles the package, runs all 111 tests, checks the
 org chart is internally consistent, and proves a tick works with no model at all.
 
 ```bash

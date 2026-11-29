@@ -1,0 +1,77 @@
+no,category,document,kind,status,owner_note
+1,Core compliance,CIPC CoR14.1,form,pro,needs a registered professional
+2,Core compliance,MOI,form,pro,needs a registered professional
+3,Core compliance,CIPC CoR14.3,form,pro,needs a registered professional
+4,Core compliance,SARS tax registration,form,evidence,client supplies the certificate/licence
+5,Core compliance,Tax Compliance Status (TCS),certificate,evidence,client supplies the certificate/licence
+6,Core compliance,EMP501,form,pro,needs a registered professional
+7,Core compliance,IRP6 provisional tax,form,pro,needs a registered professional
+8,Core compliance,VAT registration,form,evidence,client supplies the certificate/licence
+9,Core compliance,COIDA registration,certificate,evidence,client supplies the certificate/licence
+10,Core compliance,Letter of Good Standing (LOGS),certificate,evidence,client supplies the certificate/licence
+11,Core compliance,UIF registration,form,evidence,client supplies the certificate/licence
+12,Core compliance,ROE submission,form,pro,needs a registered professional
+13,Core compliance,B-BBEE affidavit,certificate,pro,needs a registered professional
+14,Core compliance,B-BBEE certificate,certificate,pro,needs a registered professional
+15,Core compliance,POPIA documentation,policy,draft,Neon Legacies drafts it
+16,Core compliance,employment contracts,form,pro,needs a registered professional
+17,Core compliance,risk assessment,form,draft,Neon Legacies drafts it
+18,Core compliance,insurance certificate,certificate,evidence,client supplies the certificate/licence
+19,Trading and licensing,Municipal trading licence application,form,evidence,client supplies the certificate/licence
+20,Trading and licensing,Zoning and land use confirmation,certificate,evidence,client supplies the certificate/licence
+21,Trading and licensing,Signage and shopfront approval,form,evidence,client supplies the certificate/licence
+22,Trading and licensing,Liquor licence where applicable,certificate,evidence,client supplies the certificate/licence
+23,Trading and licensing,Hawker or street trading permit,certificate,evidence,client supplies the certificate/licence
+24,Trading and licensing,Health certificate for food handling where applicable,certificate,evidence,client supplies the certificate/licence
+25,Trading and licensing,Certificate of acceptability for food premises,certificate,evidence,client supplies the certificate/licence
+26,Trading and licensing,Fire clearance certificate,certificate,evidence,client supplies the certificate/licence
+27,Trading and licensing,Music and broadcast licence (SAMRO / SAMPRA),certificate,evidence,client supplies the certificate/licence
+28,Trading and licensing,Business licence renewal calendar,register,register,log the client keeps running
+29,Consumer protection,Consumer Protection Act compliance checklist,form,draft,Neon Legacies drafts it
+30,Consumer protection,Returns and refunds policy,policy,draft,Neon Legacies drafts it
+31,Consumer protection,Lay-by agreement terms,form,pro,needs a registered professional
+32,Consumer protection,Price display and shelf labelling standard,procedure,draft,Neon Legacies drafts it
+33,Consumer protection,Warranty and guarantee register,register,register,log the client keeps running
+34,Consumer protection,Product recall procedure,procedure,draft,Neon Legacies drafts it
+35,Consumer protection,Complaints register and escalation,register,register,log the client keeps running
+36,Consumer protection,Customer terms and conditions of sale,policy,pro,needs a registered professional
+37,Consumer protection,Online store legal pack,policy,pro,needs a registered professional
+38,Consumer protection,Direct marketing consent register,register,register,log the client keeps running
+39,Store operations,Opening and closing checklist,form,form,"blank template, client completes"
+40,Store operations,Cash handling and banking procedure,procedure,draft,Neon Legacies drafts it
+41,Store operations,Point of sale reconciliation sheet,form,form,"blank template, client completes"
+42,Store operations,Daily sales and till slip audit,report,draft,Neon Legacies drafts it
+43,Store operations,Stock count sheet,form,form,"blank template, client completes"
+44,Store operations,Stock control and shrinkage policy,policy,draft,Neon Legacies drafts it
+45,Store operations,Purchase order and goods received note,form,form,"blank template, client completes"
+46,Store operations,Supplier and price list register,register,register,log the client keeps running
+47,Store operations,Damaged and expired stock register,register,register,log the client keeps running
+48,Store operations,Store cleaning and hygiene schedule,register,register,log the client keeps running
+49,Store operations,Store layout and merchandising plan,plan,draft,Neon Legacies drafts it
+50,Supply chain,Supplier agreement template,form,pro,needs a registered professional
+51,Supply chain,Credit application and terms of trade,form,form,"blank template, client completes"
+52,Supply chain,Preferred supplier scorecard,report,draft,Neon Legacies drafts it
+53,Supply chain,Delivery and receiving procedure,procedure,draft,Neon Legacies drafts it
+54,Supply chain,Import and customs documentation where applicable,form,pro,needs a registered professional
+55,Supply chain,Consignment and sample agreement,form,pro,needs a registered professional
+56,Employment,Job descriptions and organogram,report,draft,Neon Legacies drafts it
+57,Employment,Employee handbook,manual,draft,Neon Legacies drafts it
+58,Employment,Time and attendance register,register,register,log the client keeps running
+59,Employment,Overtime and shift roster,form,form,"blank template, client completes"
+60,Employment,Leave register and policy,policy,draft,Neon Legacies drafts it
+61,Employment,Disciplinary code and procedure,procedure,pro,needs a registered professional
+62,Employment,Bargaining council registration,certificate,evidence,client supplies the certificate/licence
+63,Employment,Induction and training record,register,register,log the client keeps running
+64,Employment,Employee file checklist,form,form,"blank template, client completes"
+65,"Health, safety and security",Health and safety policy,policy,draft,Neon Legacies drafts it
+66,"Health, safety and security",General risk assessment,form,draft,Neon Legacies drafts it
+67,"Health, safety and security",Emergency evacuation plan and drills,plan,draft,Neon Legacies drafts it
+68,"Health, safety and security",First aid kit and trained responder register,register,register,log the client keeps running
+69,"Health, safety and security",Fire equipment service record,register,evidence,client supplies the certificate/licence
+70,"Health, safety and security",CCTV policy and signage,policy,draft,Neon Legacies drafts it
+71,"Health, safety and security",Shoplifting and incident register,register,register,log the client keeps running
+72,"Health, safety and security",Key holder and alarm code register,register,register,log the client keeps running
+73,"Health, safety and security",Armed response and security contract,letter,sign,needs the client's signature or stamp
+74,POPIA and customer data,Privacy notice for customers,policy,draft,Neon Legacies drafts it
+75,POPIA and customer data,Customer database consent record,register,register,log the client keeps running
+76,POPIA and customer data,Loyalty programme data policy,policy,draft,Neon Legacies drafts it

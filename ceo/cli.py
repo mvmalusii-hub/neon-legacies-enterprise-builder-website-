@@ -235,6 +235,13 @@ def cmd_approve(args) -> int:
     print(("approved " if not args.no else "rejected ") + args.id)
     return 0
 
+# ------------------------------------------------------------------------ packs
+def cmd_packs(args) -> int:
+    """Deliverable industry packs - list, validate or build."""
+    from . import packs
+    return packs.cli(args)
+
+
 # ----------------------------------------------------------------------- doctor
 def cmd_doctor(args) -> int:
     daemon = _daemon(args)
@@ -398,6 +405,15 @@ def build_parser() -> argparse.ArgumentParser:
     approve.add_argument("--no", action="store_true", help="reject instead")
     approve.add_argument("--note", default="")
     approve.set_defaults(func=cmd_approve)
+
+    packs_p = sub.add_parser("packs", help="deliverable document packs"
+                             " (list | validate | build)")
+    packs_p.add_argument("action", choices=["list", "validate", "build"])
+    packs_p.add_argument("--industry", default="Construction")
+    packs_p.add_argument("--all", action="store_true")
+    packs_p.add_argument("--out", default=None, help="write the pack here")
+    packs_p.add_argument("--force", action="store_true")
+    packs_p.set_defaults(func=cmd_packs)
 
     sub.add_parser("doctor", help="is this machine ready").set_defaults(func=cmd_doctor)
 

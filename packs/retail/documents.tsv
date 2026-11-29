@@ -1,0 +1,61 @@
+# Retail - industry documents (18 core documents are added automatically)
+# format: category<TAB>document<TAB>kind<TAB>status
+Trading and licensing	Municipal trading licence application	form	evidence
+Trading and licensing	Zoning and land use confirmation	certificate	evidence
+Trading and licensing	Signage and shopfront approval	form	evidence
+Trading and licensing	Liquor licence where applicable	certificate	evidence
+Trading and licensing	Hawker or street trading permit	certificate	evidence
+Trading and licensing	Health certificate for food handling where applicable	certificate	evidence
+Trading and licensing	Certificate of acceptability for food premises	certificate	evidence
+Trading and licensing	Fire clearance certificate	certificate	evidence
+Trading and licensing	Music and broadcast licence (SAMRO / SAMPRA)	certificate	evidence
+Trading and licensing	Business licence renewal calendar	register	register
+Consumer protection	Consumer Protection Act compliance checklist	form	draft
+Consumer protection	Returns and refunds policy	policy	draft
+Consumer protection	Lay-by agreement terms	form	pro
+Consumer protection	Price display and shelf labelling standard	procedure	draft
+Consumer protection	Warranty and guarantee register	register	register
+Consumer protection	Product recall procedure	procedure	draft
+Consumer protection	Complaints register and escalation	register	register
+Consumer protection	Customer terms and conditions of sale	policy	pro
+Consumer protection	Online store legal pack	policy	pro
+Consumer protection	Direct marketing consent register	register	register
+Store operations	Opening and closing checklist	form	form
+Store operations	Cash handling and banking procedure	procedure	draft
+Store operations	Point of sale reconciliation sheet	form	form
+Store operations	Daily sales and till slip audit	report	draft
+Store operations	Stock count sheet	form	form
+Store operations	Stock control and shrinkage policy	policy	draft
+Store operations	Purchase order and goods received note	form	form
+Store operations	Supplier and price list register	register	register
+Store operations	Damaged and expired stock register	register	register
+Store operations	Store cleaning and hygiene schedule	register	register
+Store operations	Store layout and merchandising plan	plan	draft
+
+Supply chain	Supplier agreement template	form	pro
+Supply chain	Credit application and terms of trade	form	form
+Supply chain	Preferred supplier scorecard	report	draft
+Supply chain	Delivery and receiving procedure	procedure	draft
+Supply chain	Import and customs documentation where applicable	form	pro
+Supply chain	Consignment and sample agreement	form	pro
+Employment	Job descriptions and organogram	report	draft
+Employment	Employee handbook	manual	draft
+Employment	Time and attendance register	register	register
+Employment	Overtime and shift roster	form	form
+Employment	Leave register and policy	policy	draft
+Employment	Disciplinary code and procedure	procedure	pro
+Employment	Bargaining council registration	certificate	evidence
+Employment	Induction and training record	register	register
+Employment	Employee file checklist	form	form
+Health, safety and security	Health and safety policy	policy	draft
+Health, safety and security	General risk assessment	form	draft
+Health, safety and security	Emergency evacuation plan and drills	plan	draft
+Health, safety and security	First aid kit and trained responder register	register	register
+Health, safety and security	Fire equipment service record	register	evidence
+Health, safety and security	CCTV policy and signage	policy	draft
+Health, safety and security	Shoplifting and incident register	register	register
+Health, safety and security	Key holder and alarm code register	register	register
+Health, safety and security	Armed response and security contract	letter	sign
+POPIA and customer data	Privacy notice for customers	policy	draft
+POPIA and customer data	Customer database consent record	register	register
+POPIA and customer data	Loyalty programme data policy	policy	draft

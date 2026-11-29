@@ -27,8 +27,8 @@ def sandbox() -> str:
         handle.write(".env\n.env.*\n*.db\nceo/var/\n")
     with open(os.path.join(root, "_config.yml"), "w", encoding="utf-8") as handle:
         handle.write("exclude:\n  - apps-script\n  - cloudflare\n  - ceo\n"
-                     "  - neon_agents\n  - config.yml\n  - .htaccess\n  - layouts\n"
-                     "  - tools\n")
+                     "  - packs\n  - neon_agents\n  - config.yml\n"
+                     "  - .htaccess\n  - layouts\n  - tools\n")
     with open(os.path.join(root, "cloudflare", "security-headers.worker.js"), "w",
               encoding="utf-8") as handle:
         handle.write("Content-Security-Policy: default-src 'self'; frame-ancestors 'self'\n"

@@ -42,7 +42,7 @@ MAX_SCAN_BYTES = 2_000_000
 
 # What must never be web-reachable on a Pages site.
 SENSITIVE_DIRS = ["apps-script", "cloudflare", "layouts", "tools", "neon_agents",
-                  "ceo", "config.yml", ".htaccess"]
+                  "ceo", "packs", "config.yml", ".htaccess"]
 
 
 class Finding(NamedTuple):

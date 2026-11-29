@@ -1,0 +1,93 @@
+no,category,document,kind,status,owner_note
+1,Core compliance,CIPC CoR14.1,form,pro,needs a registered professional
+2,Core compliance,MOI,form,pro,needs a registered professional
+3,Core compliance,CIPC CoR14.3,form,pro,needs a registered professional
+4,Core compliance,SARS tax registration,form,evidence,client supplies the certificate/licence
+5,Core compliance,Tax Compliance Status (TCS),certificate,evidence,client supplies the certificate/licence
+6,Core compliance,EMP501,form,pro,needs a registered professional
+7,Core compliance,IRP6 provisional tax,form,pro,needs a registered professional
+8,Core compliance,VAT registration,form,evidence,client supplies the certificate/licence
+9,Core compliance,COIDA registration,certificate,evidence,client supplies the certificate/licence
+10,Core compliance,Letter of Good Standing (LOGS),certificate,evidence,client supplies the certificate/licence
+11,Core compliance,UIF registration,form,evidence,client supplies the certificate/licence
+12,Core compliance,ROE submission,form,pro,needs a registered professional
+13,Core compliance,B-BBEE affidavit,certificate,pro,needs a registered professional
+14,Core compliance,B-BBEE certificate,certificate,pro,needs a registered professional
+15,Core compliance,POPIA documentation,policy,draft,Neon Legacies drafts it
+16,Core compliance,employment contracts,form,pro,needs a registered professional
+17,Core compliance,risk assessment,form,draft,Neon Legacies drafts it
+18,Core compliance,insurance certificate,certificate,evidence,client supplies the certificate/licence
+19,Facility licensing and premises,Department of Health facility licence application,form,pro,needs a registered professional
+20,Facility licensing and premises,Premises compliance file for health establishments,report,draft,Neon Legacies drafts it
+21,Facility licensing and premises,Certificate of need submission pack,report,pro,needs a registered professional
+22,Facility licensing and premises,Municipal zoning and business licence,certificate,evidence,client supplies the certificate/licence
+23,Facility licensing and premises,Fire clearance certificate,certificate,evidence,client supplies the certificate/licence
+24,Facility licensing and premises,Occupation certificate and floor plan,certificate,evidence,client supplies the certificate/licence
+25,Facility licensing and premises,Hazardous waste removal contract,letter,sign,needs the client's signature or stamp
+26,Facility licensing and premises,Medical waste manifest register,register,register,log the client keeps running
+27,Facility licensing and premises,Water and sanitation compliance record,register,register,log the client keeps running
+28,Facility licensing and premises,Emergency evacuation plan,plan,draft,Neon Legacies drafts it
+29,Practitioner registration,HPCSA registration certificate,certificate,evidence,client supplies the certificate/licence
+30,Practitioner registration,SANC registration certificate,certificate,evidence,client supplies the certificate/licence
+31,Practitioner registration,SAPC registration certificate,certificate,evidence,client supplies the certificate/licence
+32,Practitioner registration,Practice number application,form,evidence,client supplies the certificate/licence
+33,Practitioner registration,Professional indemnity cover,certificate,evidence,client supplies the certificate/licence
+34,Practitioner registration,Continuing professional development record,register,register,log the client keeps running
+35,Practitioner registration,Scope of practice declaration,letter,pro,needs a registered professional
+36,Practitioner registration,Locum and associate agreements,form,pro,needs a registered professional
+37,Practitioner registration,Credentials file per practitioner,report,draft,Neon Legacies drafts it
+38,Clinical governance,Clinical protocols and standard operating procedures,procedure,pro,needs a registered professional
+39,Clinical governance,Clinical governance committee terms of reference,policy,draft,Neon Legacies drafts it
+40,Clinical governance,Referral pathway document,procedure,draft,Neon Legacies drafts it
+41,Clinical governance,Patient triage and screening forms,form,draft,Neon Legacies drafts it
+42,Clinical governance,Clinical audit schedule,register,register,log the client keeps running
+43,Clinical governance,Morbidity and mortality review template,report,pro,needs a registered professional
+44,Clinical governance,Consent to treatment forms,form,sign,needs the client's signature or stamp
+45,Clinical governance,Informed refusal and discharge forms,form,sign,needs the client's signature or stamp
+46,Clinical governance,Patient charter and rights display,policy,draft,Neon Legacies drafts it
+47,Patient records and POPIA,Patient records management policy,policy,draft,Neon Legacies drafts it
+48,Patient records and POPIA,Records retention and disposal schedule,policy,draft,Neon Legacies drafts it
+49,Patient records and POPIA,Patient confidentiality undertaking,form,sign,needs the client's signature or stamp
+50,Patient records and POPIA,POPIA information officer registration,certificate,evidence,client supplies the certificate/licence
+51,Patient records and POPIA,PAIA manual,manual,pro,needs a registered professional
+52,Patient records and POPIA,Data subject access request procedure,procedure,draft,Neon Legacies drafts it
+53,Patient records and POPIA,Data breach response plan,plan,draft,Neon Legacies drafts it
+54,Patient records and POPIA,Records access log,register,register,log the client keeps running
+55,Medication management,Licence to possess medicines,certificate,evidence,client supplies the certificate/licence
+56,Medication management,Schedule 5 and 6 register,register,register,log the client keeps running
+57,Medication management,Cold chain temperature log,register,register,log the client keeps running
+58,Medication management,Expired stock and disposal register,register,register,log the client keeps running
+59,Medication management,Medicine ordering and receiving record,register,register,log the client keeps running
+60,Medication management,Prescription and dispensing records,register,register,log the client keeps running
+61,Medication management,Adverse drug reaction reporting procedure,procedure,draft,Neon Legacies drafts it
+62,Medication management,Pharmacy licence where applicable,certificate,evidence,client supplies the certificate/licence
+63,Infection prevention and control,Infection prevention and control policy,policy,draft,Neon Legacies drafts it
+64,Infection prevention and control,Hand hygiene compliance audit,register,register,log the client keeps running
+65,Infection prevention and control,Decontamination and sterilisation log,register,register,log the client keeps running
+66,Infection prevention and control,Sharps injury register,register,register,log the client keeps running
+67,Infection prevention and control,Cleaning schedule and sign-off sheet,register,register,log the client keeps running
+68,Infection prevention and control,Linen and laundry protocol,procedure,draft,Neon Legacies drafts it
+69,Infection prevention and control,Outbreak response plan,plan,draft,Neon Legacies drafts it
+70,Infection prevention and control,Staff immunisation record,register,register,log the client keeps running
+71,"Equipment, emergency and safety",Medical equipment asset register,register,register,log the client keeps running
+72,"Equipment, emergency and safety",Calibration and maintenance schedule,register,register,log the client keeps running
+73,"Equipment, emergency and safety",Emergency trolley and drug checklist,form,form,"blank template, client completes"
+74,"Equipment, emergency and safety",First aid and emergency contact sheet,form,form,"blank template, client completes"
+75,"Equipment, emergency and safety",Fire equipment service record,register,evidence,client supplies the certificate/licence
+76,"Equipment, emergency and safety",Radiation licence and safety file where applicable,certificate,evidence,client supplies the certificate/licence
+77,"Equipment, emergency and safety",Medical gas and oxygen cylinder register,register,register,log the client keeps running
+78,People and complaints,Induction and competency record,register,register,log the client keeps running
+79,People and complaints,Staff training matrix,register,register,log the client keeps running
+80,People and complaints,Complaints register and procedure,register,draft,Neon Legacies drafts it
+81,People and complaints,Adverse event and incident register,register,register,log the client keeps running
+82,People and complaints,Professional conduct hearing file,report,pro,needs a registered professional
+83,People and complaints,Employment equity plan,report,pro,needs a registered professional
+84,People and complaints,Workplace skills plan,form,draft,Neon Legacies drafts it
+85,People and complaints,Disciplinary code and procedure,procedure,pro,needs a registered professional
+86,Finance and billing,Medical scheme provider contracts,letter,sign,needs the client's signature or stamp
+87,Finance and billing,Patient billing and receipt template,form,form,"blank template, client completes"
+88,Finance and billing,Tariff and fee schedule,report,sign,needs the client's signature or stamp
+89,Finance and billing,ICD-10 coding reference sheet,report,draft,Neon Legacies drafts it
+90,Finance and billing,Debtors and bad debt policy,policy,draft,Neon Legacies drafts it
+91,Finance and billing,Cash handling and banking procedure,procedure,draft,Neon Legacies drafts it
+92,Finance and billing,Insurance claim procedure,procedure,draft,Neon Legacies drafts it

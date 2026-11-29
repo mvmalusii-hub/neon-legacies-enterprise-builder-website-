@@ -124,6 +124,7 @@ python3 -m ceo.cli doctor            # is this machine ready?
 python3 -m ceo.cli org --verbose     # the workforce and every job description
 python3 -m ceo.cli tick              # one pass, no model needed
 python3 -m ceo.cli security          # leaked keys, published backends, open ports
+python3 -m ceo.cli packs list --all  # deliverable packs: Construction 84, Healthcare 92, Retail 76
 ./ceo/service/install.sh             # keep it alive (systemd/launchd/Windows)
 ```
 

@@ -1,0 +1,78 @@
+# Healthcare - industry documents (18 core documents are added automatically)
+# format: category<TAB>document<TAB>kind<TAB>status
+Facility licensing and premises	Department of Health facility licence application	form	pro
+Facility licensing and premises	Premises compliance file for health establishments	report	draft
+Facility licensing and premises	Certificate of need submission pack	report	pro
+Facility licensing and premises	Municipal zoning and business licence	certificate	evidence
+Facility licensing and premises	Fire clearance certificate	certificate	evidence
+Facility licensing and premises	Occupation certificate and floor plan	certificate	evidence
+Facility licensing and premises	Hazardous waste removal contract	letter	sign
+Facility licensing and premises	Medical waste manifest register	register	register
+Facility licensing and premises	Water and sanitation compliance record	register	register
+Facility licensing and premises	Emergency evacuation plan	plan	draft
+Practitioner registration	HPCSA registration certificate	certificate	evidence
+Practitioner registration	SANC registration certificate	certificate	evidence
+Practitioner registration	SAPC registration certificate	certificate	evidence
+Practitioner registration	Practice number application	form	evidence
+Practitioner registration	Professional indemnity cover	certificate	evidence
+Practitioner registration	Continuing professional development record	register	register
+Practitioner registration	Scope of practice declaration	letter	pro
+Practitioner registration	Locum and associate agreements	form	pro
+Practitioner registration	Credentials file per practitioner	report	draft
+Clinical governance	Clinical protocols and standard operating procedures	procedure	pro
+Clinical governance	Clinical governance committee terms of reference	policy	draft
+Clinical governance	Referral pathway document	procedure	draft
+Clinical governance	Patient triage and screening forms	form	draft
+Clinical governance	Clinical audit schedule	register	register
+Clinical governance	Morbidity and mortality review template	report	pro
+Clinical governance	Consent to treatment forms	form	sign
+Clinical governance	Informed refusal and discharge forms	form	sign
+Clinical governance	Patient charter and rights display	policy	draft
+
+Patient records and POPIA	Patient records management policy	policy	draft
+Patient records and POPIA	Records retention and disposal schedule	policy	draft
+Patient records and POPIA	Patient confidentiality undertaking	form	sign
+Patient records and POPIA	POPIA information officer registration	certificate	evidence
+Patient records and POPIA	PAIA manual	manual	pro
+Patient records and POPIA	Data subject access request procedure	procedure	draft
+Patient records and POPIA	Data breach response plan	plan	draft
+Patient records and POPIA	Records access log	register	register
+Medication management	Licence to possess medicines	certificate	evidence
+Medication management	Schedule 5 and 6 register	register	register
+Medication management	Cold chain temperature log	register	register
+Medication management	Expired stock and disposal register	register	register
+Medication management	Medicine ordering and receiving record	register	register
+Medication management	Prescription and dispensing records	register	register
+Medication management	Adverse drug reaction reporting procedure	procedure	draft
+Medication management	Pharmacy licence where applicable	certificate	evidence
+Infection prevention and control	Infection prevention and control policy	policy	draft
+Infection prevention and control	Hand hygiene compliance audit	register	register
+Infection prevention and control	Decontamination and sterilisation log	register	register
+Infection prevention and control	Sharps injury register	register	register
+Infection prevention and control	Cleaning schedule and sign-off sheet	register	register
+Infection prevention and control	Linen and laundry protocol	procedure	draft
+Infection prevention and control	Outbreak response plan	plan	draft
+Infection prevention and control	Staff immunisation record	register	register
+
+Equipment, emergency and safety	Medical equipment asset register	register	register
+Equipment, emergency and safety	Calibration and maintenance schedule	register	register
+Equipment, emergency and safety	Emergency trolley and drug checklist	form	form
+Equipment, emergency and safety	First aid and emergency contact sheet	form	form
+Equipment, emergency and safety	Fire equipment service record	register	evidence
+Equipment, emergency and safety	Radiation licence and safety file where applicable	certificate	evidence
+Equipment, emergency and safety	Medical gas and oxygen cylinder register	register	register
+People and complaints	Induction and competency record	register	register
+People and complaints	Staff training matrix	register	register
+People and complaints	Complaints register and procedure	register	draft
+People and complaints	Adverse event and incident register	register	register
+People and complaints	Professional conduct hearing file	report	pro
+People and complaints	Employment equity plan	report	pro
+People and complaints	Workplace skills plan	form	draft
+People and complaints	Disciplinary code and procedure	procedure	pro
+Finance and billing	Medical scheme provider contracts	letter	sign
+Finance and billing	Patient billing and receipt template	form	form
+Finance and billing	Tariff and fee schedule	report	sign
+Finance and billing	ICD-10 coding reference sheet	report	draft
+Finance and billing	Debtors and bad debt policy	policy	draft
+Finance and billing	Cash handling and banking procedure	procedure	draft
+Finance and billing	Insurance claim procedure	procedure	draft
