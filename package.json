@@ -1,0 +1,22 @@
+{
+  "name": "neon-legacies-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Neon Legacies Enterprise Builder website: static pages on GitHub Pages / Vercel, plus the members API (password auth, orders, uploads, cron) on Vercel + Postgres (Neon).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "db:migrate": "node db/migrate.mjs",
+    "build": "node scripts/build-static.mjs",
+    "build:verify": "node scripts/build-static.mjs && node scripts/check-published.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1"
+  }
+}

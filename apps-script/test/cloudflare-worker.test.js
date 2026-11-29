@@ -44,8 +44,10 @@ function htmlReply() {
 
 /** What GitHub Pages would answer, unless a test says otherwise. */
 let originReply = htmlReply;
+/** Proof that a redirected request never reached GitHub. */
+let originCalls = 0;
 
-globalThis.fetch = async function () { return originReply(); };
+globalThis.fetch = async function () { originCalls += 1; return originReply(); };
 
 function page(path) {
     return new Request('https://www.neonlegacies.co.za' + path, { method: 'GET' });
@@ -134,11 +136,62 @@ function page(path) {
         originReply = htmlReply;
     });
 
-    await test('plain http (before the redirect) does not get HSTS', async () => {
+    // GitHub Pages reports https_enforced:false for this repo, so the Worker
+    // has to close the plain-http hole itself.
+    await test('plain http is redirected to https before the origin is touched', async () => {
+        const before = originCalls;
+        const response = await worker.fetch(new Request(
+            'http://www.neonlegacies.co.za/index.html?utm_source=flyer#top'));
+        eq(originCalls, before, 'the insecure request never reaches GitHub Pages');
+        eq(response.status, 301, 'permanent redirect for a navigation');
+        eq(response.headers.get('Location'),
+            'https://www.neonlegacies.co.za/index.html?utm_source=flyer#top',
+            'scheme upgraded, path, query and fragment kept');
+        assert(/max-age=31536000/.test(
+            String(response.headers.get('Strict-Transport-Security'))),
+            'HSTS starts on the very first http hit');
+        eq(response.headers.get('Cache-Control'), 'no-store',
+            'the redirect is not cached as a page');
+        eq(await response.text(), '', 'redirect has no body');
+    });
+
+    await test('an http POST keeps its method (308, not 301)', async () => {
+        const response = await worker.fetch(new Request(
+            'http://www.neonlegacies.co.za/api/auth/login',
+            { method: 'POST', body: 'x=1' }));
+        eq(response.status, 308, '308 preserves the verb and body');
+        eq(response.headers.get('Location'),
+            'https://www.neonlegacies.co.za/api/auth/login', 'same path over https');
+    });
+
+    await test('Cloudflare\'s CF-Visitor decides the scheme, not the Worker URL', async () => {
+        // Inside Cloudflare the Worker only ever sees https — the visitor's real
+        // scheme arrives in CF-Visitor.
+        const insecure = await worker.fetch(new Request(
+            'https://www.neonlegacies.co.za/profile.html',
+            { headers: { 'cf-visitor': '{"scheme":"http"}' } }));
+        eq(insecure.status, 301, 'an http visitor is redirected');
+        eq(insecure.headers.get('Location'),
+            'https://www.neonlegacies.co.za/profile.html', 'to the same page');
+
+        const secure = await worker.fetch(new Request(
+            'https://www.neonlegacies.co.za/profile.html',
+            { headers: { 'cf-visitor': '{"scheme":"https"}' } }));
+        eq(secure.status, 200, 'https visitors pass through');
+        eq(secure.headers.get('Location'), null, 'no redirect on https');
+    });
+
+    await test('an https request is never redirected', async () => {
+        const response = await worker.fetch(page('/about.html'));
+        eq(response.status, 200, 'served normally');
+        eq(response.headers.get('Location'), null, 'no Location header');
+    });
+
+    await test(':80 is dropped from the redirect target', async () => {
         const response = await worker.fetch(
-            new Request('http://www.neonlegacies.co.za/index.html'));
-        eq(response.headers.get('Strict-Transport-Security'), null,
-            'HSTS only over https');
+            new Request('http://www.neonlegacies.co.za:80/a.html'));
+        eq(response.headers.get('Location'), 'https://www.neonlegacies.co.za/a.html',
+            'never emits https://host:80');
     });
 
     console.log('\n' + tests + ' tests, ' + assertions + ' assertions');

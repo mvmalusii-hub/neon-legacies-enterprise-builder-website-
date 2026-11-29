@@ -59,6 +59,16 @@ exclude:
   - layouts
   - config.yml
   - .htaccess
+  - vercel.json
+  # Members backend: functions, SQL schema, tooling, tests, docs.
+  - api
+  - db
+  - scripts
+  - tests
+  - docs
+  - public
+  - neon_agents
+  - ceo
 
 # ==========================================
 # DEFAULTS

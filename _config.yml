@@ -20,6 +20,7 @@ exclude:
   - .gitignore
   - package.json
   - package-lock.json
+  - vercel.json
   - config.yml
   - apps-script
   - cloudflare
@@ -28,3 +29,11 @@ exclude:
   - neon_agents
   - ceo
   - .htaccess
+  # Members backend (Vercel functions + Postgres schema + tests). Publishing
+  # any of these would hand out the server source and the SQL.
+  - api
+  - db
+  - scripts
+  - tests
+  - docs
+  - public

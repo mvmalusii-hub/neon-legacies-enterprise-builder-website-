@@ -1,0 +1,174 @@
+/* ============================================================
+   Member dashboard - only the pieces main.css does not already
+   provide (tables, upload rows, notices). Everything else
+   reuses .card, .btn, .form-card, .stats-grid, .stat-card.
+   ============================================================ */
+
+.dashboard {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px 20px 70px;
+}
+
+.dashboard h1 {
+    font-size: 2rem;
+    margin-bottom: 8px;
+}
+
+.dashboard .lede {
+    color: #475569;
+    margin-bottom: 25px;
+}
+
+.dash-card {
+    background: white;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    margin-bottom: 25px;
+}
+
+.dash-card h2 {
+    font-size: 1.3rem;
+    margin-bottom: 15px;
+    border-left: 4px solid #fbbf24;
+    padding-left: 12px;
+}
+
+.notice {
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+}
+
+.notice.error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.notice.success {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+.tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.tab {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 30px;
+    padding: 8px 20px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.tab.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: white;
+}
+
+.field-hint {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.dash-table-wrap {
+    overflow-x: auto;
+    margin-top: 10px;
+}
+
+.dash-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    min-width: 620px;
+}
+
+.dash-table th,
+.dash-table td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dash-table th {
+    background: #f8fafc;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #475569;
+}
+
+.badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.badge.pending { background: #fef3c7; color: #92400e; }
+.badge.in_progress { background: #dbeafe; color: #1e40af; }
+.badge.completed { background: #dcfce7; color: #166534; }
+.badge.cancelled { background: #fee2e2; color: #991b1b; }
+.badge.stale { background: #f1f5f9; color: #64748b; }
+
+.file-list {
+    list-style: none;
+    margin-top: 15px;
+}
+
+.file-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+}
+
+.file-list .file-meta {
+    color: #64748b;
+    font-size: 0.8rem;
+}
+
+.inline-form {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: 15px;
+}
+
+.inline-form .form-group {
+    margin-bottom: 0;
+    flex: 1 1 180px;
+}
+
+.muted {
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+    .dashboard { padding: 20px 14px 60px; }
+    .dash-card { padding: 18px; }
+}

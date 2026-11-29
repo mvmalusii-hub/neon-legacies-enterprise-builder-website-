@@ -1,6 +1,9 @@
 # Neon Legacies Enterprise Builder– Website Repository
 
-**Live URL:** (to be added after GitHub Pages is enabled)  
+**Live URL:** <https://www.neonlegacies.co.za/> (GitHub Pages, fronted by Cloudflare)  
+**Hosting:** static files only – GitHub Pages + Cloudflare, no build step. There is
+no Vercel project and no Postgres/Neon database: forms and sign-in are handled by
+the Google Apps Script web apps in `apps-script/` (leads go to a Google Sheet).  
 **Purpose:** Professional landing page and service hub for Neon Legacies Enterprise Builder (Pty) Ltd – a compliance, documentation, and business support consultancy.
 
 ---
@@ -84,6 +87,32 @@ Neon Legacies Enterprise Builder-website/
 4. Under **Branch**, select `main` (or `master`) and `/ (root)` folder.
 5. Click **Save**.
 6. Your site will be live at `https://www.neonlegacies.co.za/` within 2 minutes.
+
+### Members backend – Vercel + Postgres (Neon)
+
+The pages are static; accounts, data dashboards, uploads and scheduled jobs need
+a server and a database. That backend ships in this repository:
+
+- `api/[...path].js` – one Vercel function serving every `/api/*` route
+- `db/schema.sql` + `npm run db:migrate` – users, sessions, orders, uploads, job log
+- `dashboard.html` – member dashboard (vanilla JS, every value server-checked)
+- `vercel.json` – static build (`public/`), security headers, daily cron
+
+```bash
+npm install
+npm run dev            # site + API + real Postgres (PGlite) on http://localhost:8000
+npm test               # 15 API integration tests (auth, orders, uploads, cron)
+npm run build:verify   # proves no server source or secret is published
+```
+
+To deploy: import the repository in Vercel, add `DATABASE_URL` (Neon's **pooled**
+connection string), `APP_URL`, `CRON_SECRET` and `RESEND_API_KEY`, deploy, then
+run `npm run db:migrate` once against that database. The full runbook —
+environment table, API reference, security model, cron and the DNS cutover from
+GitHub Pages — is in [`docs/backend.md`](docs/backend.md).
+
+Until that deployment exists, `dashboard.html` says the members API is not
+switched on here; the rest of the site is unaffected.
 
 ### Custom domain, DNS and login security
 `neonlegacies.co.za` is registered at Domains.co.za and fronted by Cloudflare
@@ -249,10 +278,13 @@ node apps-script/test/cloudflare-worker.test.js   # 6 tests, 40 assertions
 
 ## 📦 Dependencies
 
-- None – the site uses vanilla HTML/CSS and Font Awesome (CDN).
-- Sign in with Google loads Google Identity Services from
-  `accounts.google.com/gsi/client` on the pages that need it (`auth.js`).
-- No build step required.
+- Front end: none – vanilla HTML/CSS, Font Awesome (CDN) and Google Identity
+  Services on the pages that sign members in.
+- Backend (`/api`): `pg` for Postgres. `@electric-sql/pglite` is a dev
+  dependency only – it gives the tests and `npm run dev` a real Postgres
+  in-process.
+- No front-end build step. The Vercel build copies only the publishable files
+  into `public/` (`node scripts/build-static.mjs`).
 
 ---
 
@@ -286,6 +318,11 @@ See `.gitignore` – excludes system files (`.DS_Store`), editor settings, temp 
 - [x] Auth.gs deployed as a web app and wired into `auth.js`
   (`NEON_AUTH.authEndpoint`, deployment `AKfycbzi1M47…`; anonymous probe shows
   Google's sign-in redirect, which is correct).
+- [x] Members backend: password auth with a real user store, orders, uploads and
+  scheduled jobs (`api/`, `db/schema.sql`, `dashboard.html`, `vercel.json`).
+- [ ] Deploy that backend to Vercel + Neon and point `www` at it
+  ([`docs/backend.md`](docs/backend.md)) – the static site keeps working until then.
+- [ ] Link Google sign-in (`auth.js`) to the same `users` table.
 - [ ] Final check on the live site: press "Sign in with Google", pick an
   account, confirm it returns to `profile.html` signed in and the Business Hub
   opens.

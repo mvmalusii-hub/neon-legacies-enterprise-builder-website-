@@ -37,6 +37,16 @@ const CONFIG = {
   CSP_REPORT_ONLY: false,
   HSTS: 'max-age=31536000; includeSubDomains',
   HSTS_PRELOAD: false,
+  /**
+   * Redirect every plain-http request to https before it reaches the origin.
+   *
+   * GitHub Pages reports `"https_enforced": false` for this repo (the gh token
+   * used by CI has no Pages-write permission, so it cannot be flipped from the
+   * API), which means http://www.neonlegacies.co.za/ answers 200 in the clear
+   * and the session cookie is never `Secure`. This redirect, plus Cloudflare's
+   * "Always Use HTTPS" toggle, is what closes that hole.
+   */
+  FORCE_HTTPS: true,
   /** Only add the CSP to HTML – JS/CSS/images do not need it. */
   CSP_HTML_ONLY: true
 };
@@ -64,6 +74,33 @@ function isBlocked(pathname) {
     try { path = decodeURIComponent(path); } catch (err) { /* keep raw */ }
     path = path.toLowerCase();
     return CONFIG.BLOCKED.some(function (pattern) { return pattern.test(path); });
+}
+
+/**
+ * True when the visitor really arrived over plain http.
+ *
+ * Cloudflare terminates TLS, so inside the Worker `request.url` is already
+ * https even for an http visit. The client's real scheme is in `CF-Visitor`
+ * (`{"scheme":"http"}`), with `X-Forwarded-Proto` as the fallback used by
+ * wrangler/miniflare and any other proxy in front.
+ */
+function isInsecure(request) {
+    let url;
+    try { url = new URL(String(request.url)); } catch (err) { return false; }
+    if (url.protocol === 'http:') { return true; }
+    const forwarded = String(request.headers.get('x-forwarded-proto') || '')
+        .split(',')[0].trim().toLowerCase();
+    if (forwarded === 'http') { return true; }
+    const visitor = String(request.headers.get('cf-visitor') || '');
+    return /"scheme"\s*:\s*"http"/i.test(visitor);
+}
+
+/** The same URL over https, dropping :80 so we never emit https://host:80. */
+function httpsUrl(rawUrl) {
+    const url = new URL(String(rawUrl));
+    url.protocol = 'https:';
+    if (url.port === '80') { url.port = ''; }
+    return url.toString();
 }
 
 function isHtml(response) {
@@ -106,6 +143,24 @@ export default {
     async fetch(request) {
         const url = new URL(request.url);
 
+        // Must come first: plain http never reaches the origin, so no page, no
+        // asset and no login is ever served unencrypted.
+        if (CONFIG.FORCE_HTTPS && isInsecure(request)) {
+            const method = String(request.method || 'GET').toUpperCase();
+            return new Response(null, {
+                // 301 for navigations, 308 for POST/PUT/DELETE so the verb and
+                // body survive the hop instead of being turned into a GET.
+                status: (method === 'GET' || method === 'HEAD') ? 301 : 308,
+                headers: {
+                    Location: httpsUrl(url.href),
+                    'Cache-Control': 'no-store',
+                    'X-Content-Type-Options': 'nosniff',
+                    'Strict-Transport-Security':
+                        CONFIG.HSTS_PRELOAD ? CONFIG.HSTS + '; preload' : CONFIG.HSTS
+                }
+            });
+        }
+
         if (isBlocked(url.pathname)) {
             return new Response('Not found', {
                 status: 404,
@@ -137,5 +192,5 @@ export default {
     },
 
     // Exported for the tests.
-    _internals: { isBlocked, securityHeaders, CSP, CONFIG }
+    _internals: { isBlocked, isInsecure, httpsUrl, securityHeaders, CSP, CONFIG }
 };

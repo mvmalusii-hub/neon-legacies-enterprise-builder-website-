@@ -58,6 +58,33 @@ check_blocked() {
   esac
 }
 
+# http://<host> must redirect to https, never answer 200 in the clear.
+check_https_redirect() {
+  local label="$1" url="$2" headers code location
+  headers=$(curl -sSI --max-time 20 "$url" 2>/dev/null | tr -d '\r')
+  code=$(printf '%s\n' "$headers" | awk 'NR==1{print $2}')
+  location=$(printf '%s\n' "$headers" | grep -i '^location:' | head -n 1 | sed 's/^[Ll]ocation: *//')
+  case "$code" in
+    301|302|307|308)
+      case "$location" in
+        https://*)
+          green "  PASS  $label (HTTP $code -> $location)"
+          PASS=$((PASS + 1)) ;;
+        *)
+          red   "  FAIL  $label (redirects to $location, not https)"
+          FAIL=$((FAIL + 1)) ;;
+      esac ;;
+    200)
+      red   "  FAIL  $label (HTTP 200 in the clear - https_enforced is off)"
+      red   "        Fix: Cloudflare > SSL/TLS > Edge Certificates > Always Use HTTPS,"
+      red   "        or deploy cloudflare/security-headers.worker.js (FORCE_HTTPS)."
+      FAIL=$((FAIL + 1)) ;;
+    *)
+      red   "  FAIL  $label (HTTP ${code:-no response})"
+      FAIL=$((FAIL + 1)) ;;
+  esac
+}
+
 # auth.js is the login logic. If the edge caches it, a fix takes hours to reach
 # users and sign-in bugs look "random". Cache rule 4.1 must bypass it.
 check_auth_js_cache() {
@@ -86,6 +113,17 @@ echo "Checking $SITE"
 echo
 echo "Cloudflare in front of the site"
 check_header "server is Cloudflare" "server: cloudflare" "$SITE/profile.html"
+
+# Plain http must never serve the site. GitHub Pages reports
+# "https_enforced": false here, so the redirect has to come from Cloudflare
+# (Always Use HTTPS) or from the Worker in this folder (CONFIG.FORCE_HTTPS).
+HTTP_SITE=$(printf '%s' "$SITE" | sed 's|^https://|http://|')
+if [ "$HTTP_SITE" != "$SITE" ]; then
+  echo
+  echo "HTTPS everywhere"
+  check_https_redirect "  $HTTP_SITE/ redirects to https" "$HTTP_SITE/"
+  check_header "HSTS on the https page" "strict-transport-security:" "$SITE/"
+fi
 
 echo
 echo "Security headers on the login page"

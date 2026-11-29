@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Member Dashboard | Neon Legacies Enterprise Builder</title>
+    <meta name="description" content="Sign in to your Neon Legacies Enterprise Builder account: track document orders, upload supporting files and manage your password.">
+    <link rel="canonical" href="https://www.neonlegacies.co.za/dashboard.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Neon Legacies Enterprise Builder">
+    <meta property="og:title" content="Member Dashboard | Neon Legacies Enterprise Builder">
+    <meta property="og:description" content="Track your orders, upload documents and manage your Neon Legacies account.">
+    <meta property="og:url" content="https://www.neonlegacies.co.za/dashboard.html">
+    <meta property="og:image" content="https://www.neonlegacies.co.za/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="stylesheet" href="main.css">
+    <link rel="stylesheet" href="assets/css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <header class="top-header">
+        <div class="logo-area">
+            <img class="logo-mark" src="assets/images/logo-mark.svg" alt="Neon Legacies Enterprise Builder logo" width="44" height="44">
+            <div class="logo-text">
+                <div class="logo-name">Neon Legacies Enterprise Builder</div>
+                <p>Building what lasts.</p>
+            </div>
+        </div>
+        <nav class="top-nav">
+            <a href="index.html">Home</a>
+            <a href="pricing.html">Pricing</a>
+            <a href="order-documents.html">Order documents</a>
+            <a href="dashboard.html" class="active">Dashboard</a>
+        </nav>
+    </header>
+
+    <main class="dashboard">
+        <h1>Your account</h1>
+        <p class="lede">Track document orders, send us supporting files, and keep your sign-in secure.</p>
+
+        <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+
+        <section id="authPanel" class="form-card hidden">
+            <div class="tabs" role="tablist">
+                <button class="tab active" id="tabSignin" type="button" role="tab" aria-selected="true">Sign in</button>
+                <button class="tab" id="tabSignup" type="button" role="tab" aria-selected="false">Create account</button>
+            </div>
+
+            <form id="signinForm" novalidate>
+                <div class="form-group">
+                    <label for="signinEmail">Email address</label>
+                    <input type="email" id="signinEmail" name="email" autocomplete="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="signinPassword">Password</label>
+                    <input type="password" id="signinPassword" name="password" autocomplete="current-password" required>
+                </div>
+                <button class="btn" type="submit" id="signinButton">Sign in →</button>
+                <p class="field-hint"><a href="#forgot" id="forgotLink">Forgot your password?</a></p>
+            </form>
+
+            <form id="signupForm" class="hidden" novalidate>
+                <div class="form-group">
+                    <label for="signupName">Your name</label>
+                    <input type="text" id="signupName" name="fullName" autocomplete="name" maxlength="120">
+                </div>
+                <div class="form-group">
+                    <label for="signupEmail">Email address</label>
+                    <input type="email" id="signupEmail" name="email" autocomplete="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="signupPassword">Password</label>
+                    <input type="password" id="signupPassword" name="password" autocomplete="new-password" minlength="10" required>
+                    <p class="field-hint">At least 10 characters. We will email a link to confirm the address.</p>
+                </div>
+                <button class="btn" type="submit" id="signupButton">Create account →</button>
+            </form>
+
+            <form id="forgotForm" class="hidden" novalidate>
+                <div class="form-group">
+                    <label for="forgotEmail">Email address</label>
+                    <input type="email" id="forgotEmail" name="email" autocomplete="email" required>
+                </div>
+                <button class="btn" type="submit" id="forgotButton">Send reset link →</button>
+            </form>
+        </section>
+
+        <section id="resetPanel" class="form-card hidden">
+            <h2>Choose a new password</h2>
+            <form id="resetForm" novalidate>
+                <div class="form-group">
+                    <label for="resetPassword">New password</label>
+                    <input type="password" id="resetPassword" name="password" autocomplete="new-password" minlength="10" required>
+                    <p class="field-hint">At least 10 characters.</p>
+                </div>
+                <button class="btn" type="submit" id="resetButton">Save new password →</button>
+            </form>
+        </section>
+
+        <section id="accountPanel" class="hidden">
+            <div class="dash-card">
+                <h2>Signed in</h2>
+                <p><strong id="profileName">Member</strong> · <span id="profileEmail"></span></p>
+                <p class="muted" id="profileMeta"></p>
+                <button class="btn btn-outline btn-sm" type="button" id="signOutButton">Sign out</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card"><h3 id="statOrders">0</h3><p>Orders</p></div>
+                <div class="stat-card"><h3 id="statOpen">0</h3><p>In progress</p></div>
+                <div class="stat-card"><h3 id="statFiles">0</h3><p>Files</p></div>
+                <div class="stat-card"><h3 id="statBytes">0 KB</h3><p>Storage used</p></div>
+            </div>
+
+            <div class="dash-card">
+                <h2>Orders</h2>
+                <form id="orderForm" class="inline-form" novalidate>
+                    <div class="form-group">
+                        <label for="orderService">Service</label>
+                        <select id="orderService" required>
+                            <option value="">Choose a service…</option>
+                            <option>Company registration (CIPC)</option>
+                            <option>Tax registration and compliance</option>
+                            <option>COIDA registration</option>
+                            <option>UIF registration</option>
+                            <option>Liquor licence application</option>
+                            <option>Spaza shop compliance</option>
+                            <option>ID / passport application support</option>
+                            <option>Police clearance support</option>
+                            <option>CV and cover letter</option>
+                            <option>3D floor plans</option>
+                            <option>Emergency evacuation plan</option>
+                            <option>Admin hire</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="orderAmount">Quoted amount (Rands, optional)</label>
+                        <input type="number" id="orderAmount" min="0" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="orderDetails">Notes</label>
+                        <input type="text" id="orderDetails" maxlength="500" placeholder="Anything we should know?">
+                    </div>
+                    <button class="btn btn-sm" type="submit" id="orderButton">Create order</button>
+                </form>
+                <div class="dash-table-wrap">
+                    <table class="dash-table">
+                        <thead>
+                            <tr>
+                                <th>Reference</th><th>Service</th><th>Status</th>
+                                <th>Amount</th><th>Placed</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersBody"></tbody>
+                    </table>
+                </div>
+                <p class="muted hidden" id="ordersEmpty">No orders yet. Create your first one above.</p>
+            </div>
+
+            <div class="dash-card">
+                <h2>Documents</h2>
+                <form id="uploadForm" class="inline-form" novalidate>
+                    <div class="form-group">
+                        <label for="uploadFile">Add a file (PDF, image, Word – max 4 MB)</label>
+                        <input type="file" id="uploadFile" required>
+                    </div>
+                    <button class="btn btn-sm" type="submit" id="uploadButton">Upload</button>
+                </form>
+                <p class="muted" id="uploadUsage"></p>
+                <ul class="file-list" id="fileList"></ul>
+                <p class="muted hidden" id="filesEmpty">No files uploaded yet.</p>
+            </div>
+
+            <div class="dash-card">
+                <h2>Password</h2>
+                <form id="passwordForm" class="inline-form" novalidate>
+                    <div class="form-group">
+                        <label for="currentPassword">Current password</label>
+                        <input type="password" id="currentPassword" autocomplete="current-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">New password</label>
+                        <input type="password" id="newPassword" autocomplete="new-password" minlength="10" required>
+                    </div>
+                    <button class="btn btn-sm" type="submit" id="passwordButton">Change password</button>
+                </form>
+                <p class="field-hint">Changing your password signs out every other device.</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="assets/js/dashboard.js" defer></script>
+</body>
+</html>

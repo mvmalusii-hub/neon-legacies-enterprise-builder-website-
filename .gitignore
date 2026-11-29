@@ -3,6 +3,13 @@
 .env.*
 !.env.example
 
+# Node tooling, the Vercel static build and the local dev database
+node_modules/
+public/
+.vercel/
+.data/
+npm-debug.log*
+
 # Agent run output (artifacts are uploaded by the workflows instead)
 results_onboard.json
 result_legis.json

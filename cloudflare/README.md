@@ -339,6 +339,24 @@ Keep the repo `CNAME` file and *Settings ▸ Pages ▸ Custom domain* as
 - Leave Cloudflare's own *HSTS* toggle **off**: the Worker sends HSTS, and two
   different HSTS headers are hard to reason about.
 
+### Why `http://` may still answer 200
+
+GitHub Pages reports `"https_enforced": false` for this repository, and the
+token CI uses has no Pages-write permission, so it cannot be flipped from the
+API (`PUT /repos/…/pages` → *Resource not accessible by integration*, 403).
+Two things close it, in this order:
+
+1. **Always Use HTTPS: On** (above) — Cloudflare answers `http://` with a 301
+   before the request ever reaches GitHub.
+2. The Worker in this folder redirects too (`CONFIG.FORCE_HTTPS`). It reads
+   `CF-Visitor` because Cloudflare has already terminated TLS by then, and it
+   uses 308 for non-GET so an http POST keeps its body instead of becoming a
+   GET.
+
+Once the GitHub certificate state settles to *approved*, also switch on
+GitHub ▸ Settings ▸ Pages ▸ **Enforce HTTPS**. `./cloudflare/verify.sh` now
+fails if `http://www.neonlegacies.co.za/` ever answers 200 again.
+
 ## 3. The Worker (security headers)
 
 1. Workers & Pages ▸ **Create ▸ Worker**, name it `neon-security-headers`.
