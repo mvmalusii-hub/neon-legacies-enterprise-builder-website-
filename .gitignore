@@ -21,3 +21,7 @@ ceo/var/
 *.db-wal
 *.db-shm
 ceo.lock
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
