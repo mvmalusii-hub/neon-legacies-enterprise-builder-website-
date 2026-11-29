@@ -149,6 +149,27 @@ class Ledger:
         self._db.execute("PRAGMA synchronous=FULL")
         self._db.executescript(SCHEMA)
         self._db.commit()
+        # The ledger holds client names, prices and personal notes. Nobody else
+        # on the machine needs to read it, so do not leave it 0644.
+        try:
+            os.chmod(self.path, 0o600)
+        except OSError:
+            pass
+
+    def backup_to(self, target: str) -> str:
+        """A consistent copy while the daemon keeps running - SQLite's own API,
+        not a file copy of a live database (which can capture a torn write)."""
+        os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+        destination = sqlite3.connect(target)
+        try:
+            self._db.backup(destination)
+        finally:
+            destination.close()
+        try:
+            os.chmod(target, 0o600)
+        except OSError:
+            pass
+        return target
 
     @contextmanager
     def tx(self):

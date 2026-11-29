@@ -37,9 +37,9 @@ class OrgTest(unittest.TestCase):
                      "brand"):
             self.assertIn(seat, seats)
 
-    def test_three_agents_hold_a_veto(self):
+    def test_four_agents_hold_a_veto(self):
         vetoes = {agent["id"] for agent in self.agents if agent.get("veto")}
-        self.assertEqual(vetoes, {"chief_finance", "qa_warden", "risk_officer"})
+        self.assertEqual(vetoes, {"chief_finance", "qa_warden", "risk_officer", "ciso"})
 
 
 class SystemPromptTest(unittest.TestCase):

@@ -40,6 +40,14 @@ class AlreadyRunning(RuntimeError):
     pass
 
 
+def _restrict(path: str) -> None:
+    """Everything this machine writes about clients is owner-only."""
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
 class Daemon:
     def __init__(self, root: str = ".", config_path: Optional[str] = None,
                  router: Optional[Router] = None, ledger: Optional[Ledger] = None):
@@ -55,6 +63,11 @@ class Daemon:
         self.briefs = os.path.join(self.root, self.config.get("briefs", "ceo/var/briefs"))
         os.makedirs(self.outbox, exist_ok=True)
         os.makedirs(self.briefs, exist_ok=True)
+        for private in (self.outbox, self.briefs, os.path.dirname(self.db_path)):
+            try:
+                os.chmod(private, 0o700)
+            except OSError:
+                pass
         self.ledger = ledger or Ledger(self.db_path)
         self.router = router or Router(self.config, self.ledger)
         self.lock_path = os.path.join(os.path.dirname(self.db_path), "ceo.lock")
@@ -70,6 +83,8 @@ class Daemon:
         return int(self.config.get("tick_seconds", 30))
 
     def log(self, event: str, **fields: Any) -> None:
+        if os.getenv("CEO_QUIET") == "1":
+            return
         payload = {"ts": iso(), "event": event, "pid": os.getpid()}
         payload.update(fields)
         # logs go to stderr so `ceo brief` and `ceo status` keep a clean stdout
@@ -194,6 +209,12 @@ class Daemon:
                     task, ledger.digest(int(self.config.get("history_lines", 25))),
                     ledger.open_approvals(), ledger.recent_results(agent["id"], 2))},
             ]
+            if agent["division"] == "security":
+                context = self._security_context()
+                if context:
+                    messages[-1]["content"] += (
+                        "\n\nLATEST DETERMINISTIC SCAN "
+                        "(authoritative - do not contradict it)\n" + context)
             answer = self.router.answer(agent["id"], agent.get("model_class", "reason"),
                                         messages,
                                         max_tokens=int(agent.get("max_tokens", 900)),
@@ -243,6 +264,101 @@ class Daemon:
         with open(path, "w", encoding="utf-8") as handle:
             handle.write("\n".join(header) + answer.text + "\n")
         return os.path.relpath(path, self.root)
+
+    # ------------------------------------------------------------------ security
+    def security_config(self) -> Dict[str, Any]:
+        return self.config.get("security") or {}
+
+    def backup_if_due(self, now: Optional[datetime] = None) -> str:
+        """A daily consistent copy of the ledger, kept 14 days. A CEO that loses
+        the client list to a dead disk is not a CEO."""
+        conf = self.security_config()
+        folder = conf.get("backup_path") or "ceo/var/backups"
+        target_dir = folder if os.path.isabs(folder) else os.path.join(self.root, folder)
+        os.makedirs(target_dir, exist_ok=True)
+        try:
+            os.chmod(target_dir, 0o700)
+        except OSError:
+            pass
+        day = (now or datetime.now()).strftime("%Y-%m-%d")
+        if self.ledger.kv_get(f"backup:{day}"):
+            return ""
+        target = os.path.join(target_dir, f"ceo-{day}.db")
+        self.ledger.backup_to(target)
+        self.ledger.kv_set(f"backup:{day}", target)
+
+        keep = int(conf.get("backup_keep_days", 14))
+        cutoff = (now or datetime.now()).timestamp() - keep * 86400
+        for name in sorted(os.listdir(target_dir)):
+            path = os.path.join(target_dir, name)
+            try:
+                if os.path.getmtime(path) < cutoff:
+                    os.remove(path)
+            except OSError:
+                continue
+        self.log("backup_done", path=os.path.relpath(target, self.root))
+        return target
+
+    def security_if_due(self, now: Optional[datetime] = None) -> Dict[str, Any]:
+        """Run the deterministic scan once a day and turn findings into work.
+
+        The scan is not an LLM call: it is cheap, repeatable and testable. The
+        agents then interpret it. Critical findings also open an approval, so a
+        breach cannot be silently absorbed into the normal queue.
+        """
+        conf = self.security_config()
+        if not conf.get("scan_daily", True):
+            return {"skipped": "disabled"}
+        day = (now or datetime.now()).strftime("%Y-%m-%d")
+        if self.ledger.kv_get(f"security:{day}"):
+            return {"skipped": "already scanned today"}
+
+        from . import security as sec
+        result = sec.scan(self.root, conf, online=bool(conf.get("online_probe")))
+        directory = os.path.join(self.root, "ceo", "var", "security")
+        os.makedirs(directory, exist_ok=True)
+        json_path = os.path.join(directory, f"{day}.json")
+        md_path = os.path.join(directory, f"{day}.md")
+        with open(json_path, "w", encoding="utf-8") as handle:
+            json.dump(result, handle, indent=2, ensure_ascii=False)
+        with open(md_path, "w", encoding="utf-8") as handle:
+            handle.write(sec.report_markdown(result))
+        _restrict(json_path)
+        _restrict(md_path)
+        self.ledger.kv_set(f"security:{day}", json_path)
+        self.log("security_scan", worst=result["worst"], totals=result["totals"],
+                 report=os.path.relpath(md_path, self.root))
+
+        urgent = [f for f in result["findings"] if f["severity"] in ("critical", "high")]
+        if urgent:
+            top = urgent[0]
+            self.ledger.enqueue(
+                agent="hardening_engineer", division="security",
+                title=f"Fix {top['severity']} finding: {top['title']}",
+                kind="plan", priority=9 if top["severity"] == "critical" else 7,
+                payload={"finding": top, "report": os.path.relpath(md_path, self.root)},
+                dedupe_key=f"secfix:{day}:{top['title'][:60]}")
+            if result["worst"] == "critical":
+                self.ledger.request_approval(
+                    agent="ciso", kind="action",
+                    reason="CRITICAL security finding: " + top["title"] +
+                           ". Approve contain/rotate/notify actions: " + top["fix"][:200])
+        return {"worst": result["worst"], "totals": result["totals"],
+                "report": os.path.relpath(md_path, self.root),
+                "remediation_tasks": 1 if urgent else 0}
+
+    def _security_context(self) -> str:
+        """The latest scan, for the security agents' prompt only."""
+        directory = os.path.join(self.root, "ceo", "var", "security")
+        if not os.path.isdir(directory):
+            return ""
+        reports = sorted(name for name in os.listdir(directory) if name.endswith(".md"))
+        if not reports:
+            return ""
+        with open(os.path.join(directory, reports[-1]), encoding="utf-8",
+                  errors="replace") as handle:
+            return handle.read()[:1800]
+
     # ------------------------------------------------------------------- handoffs
     def _materialise_handoffs(self, ledger: Ledger, task: Dict[str, Any],
                               agent: Dict[str, Any], text: str) -> List[str]:
@@ -324,6 +440,27 @@ class Daemon:
         lines += ["", "## Failed - read these"]
         lines += [f"- **{r['agent']}** - {r['title']}: {r['error']}" for r in failed] \
             or ["- nothing failed"]
+        lines += ["", "## Security"]
+        security_dir = os.path.join(self.root, "ceo", "var", "security")
+        if os.path.isdir(security_dir):
+            reports = sorted(n for n in os.listdir(security_dir) if n.endswith(".json"))
+            if reports:
+                try:
+                    with open(os.path.join(security_dir, reports[-1]),
+                              encoding="utf-8") as handle:
+                        report = json.load(handle)
+                    totals = report.get("totals", {})
+                    lines.append(f"- worst: {report.get('worst')} (" +
+                                 ", ".join(f"{k} {v}" for k, v in totals.items() if v) +
+                                 f") - `ceo/var/security/{reports[-1]}`")
+                    for finding in report.get("findings", [])[:3]:
+                        lines.append(f"- [{finding['severity']}] {finding['title']}")
+                except (OSError, ValueError):
+                    lines.append("- report unreadable - run `ceo security`")
+            else:
+                lines.append("- no scan yet - run `ceo security`")
+        else:
+            lines.append("- no scan yet - run `ceo security`")
         lines += ["", "## Spend", "- local (Ollama): R0.00"]
         lines += [f"- {r['provider']}/{r['model']}: {r['tokens']} tokens"
                   for r in spend] or ["- no cloud tokens today"]
@@ -338,6 +475,15 @@ class Daemon:
         self.router.reset_health()
         self.ledger.heartbeat(os.getpid(), "tick")
         recovered = self.ledger.requeue_stale()
+        try:
+            self.backup_if_due(moment)
+        except Exception as exc:
+            self.log("backup_failed", error=f"{type(exc).__name__}: {exc}")
+        try:
+            security_stats = self.security_if_due(moment)
+        except Exception as exc:
+            security_stats = {"error": f"{type(exc).__name__}: {exc}"}
+            self.log("security_failed", error=security_stats["error"])
         created = self.enqueue_due(moment)
         futures = self.dispatch(moment)
         for future in futures:
@@ -348,7 +494,7 @@ class Daemon:
         brief = self.write_brief(moment)
         return {"recovered": recovered, "created": len(created),
                 "ran": len(futures), "brief": brief,
-                "counts": self.ledger.counts()}
+                "security": security_stats, "counts": self.ledger.counts()}
 
     def run_forever(self) -> int:
         self.acquire()

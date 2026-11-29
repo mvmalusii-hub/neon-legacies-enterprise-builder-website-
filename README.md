@@ -114,8 +114,8 @@ python3 -m unittest discover -s neon_agents/tests -p 'test_*.py'
 
 ### The CEO (always-alive workforce)
 [`ceo/`](ceo/README.md) is the operating layer above the agents: fifteen agents in
-five divisions (enterprise operations, engineering, trading, brand, plus the
-office of the CEO), one SQLite ledger, an always-alive supervisor, and a routing
+six divisions (office of the CEO, security, enterprise operations, engineering,
+trading, brand), one SQLite ledger, an always-alive supervisor, and a routing
 chain that prefers free local Ollama models, then a cloud key under a daily cap,
 then a labelled offline stub. Budget R0, standard library only.
 
@@ -123,8 +123,15 @@ then a labelled offline stub. Budget R0, standard library only.
 python3 -m ceo.cli doctor            # is this machine ready?
 python3 -m ceo.cli org --verbose     # the workforce and every job description
 python3 -m ceo.cli tick              # one pass, no model needed
+python3 -m ceo.cli security          # leaked keys, published backends, open ports
 ./ceo/service/install.sh             # keep it alive (systemd/launchd/Windows)
 ```
+
+A security division (`ciso`, `secops_analyst`, `hardening_engineer`) sits above
+the four business seats: a daily deterministic scan for committed secrets,
+server-side paths missing from this repo's Pages exclude list, weak headers,
+world-readable ledger files, exposed Ollama/model ports and stale backups.
+Critical and high findings become queued remediation work on their own.
 
 Also excluded from the published site.
 

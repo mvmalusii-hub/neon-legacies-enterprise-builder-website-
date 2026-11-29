@@ -18,6 +18,7 @@ from typing import Any, Dict, List, NamedTuple, Optional
 
 from .backends import (BackendError, CloudBackend, Completion, OfflineBackend,
                        OllamaBackend, cloud_backends)
+from .security import redact_messages
 
 
 class Attempt(NamedTuple):
@@ -96,6 +97,7 @@ class Router:
         cloud_conf = (config.get("cloud") or {}).get("providers") or {}
         self.clouds = clouds if clouds is not None else cloud_backends(cloud_conf)
         self.cloud_cap = int((config.get("cloud") or {}).get("daily_token_cap", 0))
+        self.redact = bool((config.get("security") or {}).get("redact_cloud_prompts", True))
         self._health: Optional[bool] = None
 
     # ------------------------------------------------------------------ models
@@ -124,9 +126,10 @@ class Router:
         if secondary:
             chain.append((f"ollama:{secondary}",
                           lambda m=secondary: self.ollama.complete(messages, m, max_tokens)))
+        safe_messages = redact_messages(messages)[0] if self.redact else messages
         for cloud in self.clouds:
             chain.append((f"cloud:{cloud.provider}",
-                          lambda c=cloud: c.complete(messages, None, max_tokens)))
+                          lambda c=cloud, m=safe_messages: c.complete(m, None, max_tokens)))
         chain.append(("offline:none",
                       lambda: OfflineBackend().complete(messages, None, max_tokens)))
         return chain
@@ -152,6 +155,7 @@ class Router:
     def answer(self, agent: str, model_class: str, messages: List[Dict[str, str]],
                max_tokens: int = 900, task_id: Optional[str] = None) -> Answer:
         attempts: List[Attempt] = []
+        redaction_logged = False
 
         for label, call in self.chain(model_class, messages, max_tokens):
             if label.startswith("cloud:"):
@@ -159,6 +163,14 @@ class Router:
                     attempts.append(Attempt(label, "", False,
                                             "daily cloud token cap reached", 0))
                     continue
+                if self.redact and not redaction_logged:
+                    # The only moment this machine leaks is here: record how
+                    # much was masked before the prompt leaves (chain() masks).
+                    _, masked = redact_messages(messages)
+                    if masked:
+                        self.ledger.record_run(task_id, agent, "redaction", "pre-cloud",
+                                               True, 0, 0, f"{masked} values masked")
+                    redaction_logged = True
             started = time.time()
             try:
                 completion: Completion = call()

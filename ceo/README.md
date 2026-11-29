@@ -1,6 +1,7 @@
 # The CEO — an always-alive workforce for this PC
 
-One process, one SQLite ledger, fifteen agents in five divisions, **budget R0**, no
+One process, one SQLite ledger, eighteen agents in six divisions - including a
+security division that outranks the other four - **budget R0**, no
 paid dependency, and it keeps working when the internet does not.
 
 It is not a chatbot with a personality. It is a small operating system for the
@@ -67,10 +68,10 @@ Studied before designing. Everything below is measured, not assumed.
 
 ## 2. The workforce
 
-Fifteen agents. Not thirty: every extra agent is another prompt to pay for on a
-CPU, and another opinion to reconcile. Five divisions, each with a director who
-owns a number, three shared services in the Office of the CEO, and three agents
-with an absolute veto.
+Eighteen agents. Not thirty: every extra agent is another prompt to pay for on a
+CPU, and another opinion to reconcile. Six divisions, each with a director who
+owns a number, three shared services in the Office of the CEO, and four agents
+with an absolute veto (spend, release, trading, security).
 
 ### Office of the CEO — decides, controls, remembers
 
@@ -96,6 +97,19 @@ with an absolute veto.
 | `eng_director` | One shippable change a day across six repos, ranked by revenue proximity | daily 07:30 | — |
 | `developer` | Implements one scoped work order on a `cline/` branch, with a test | on work order | — |
 | `qa_warden` | Runs the suites, checks the Pages exclude list and headers, refuses red releases | on handoff + daily 17:30 | **veto** on release |
+
+### Security & Resilience — the sixth division, above the other four
+
+| Agent | Does | Cadence | Power |
+|---|---|---|---|
+| `ciso` | Threat model, severity and blast radius, signoff on anything touching auth/DNS/secrets, incident playbook | weekly Mon 06:45 + on critical | **veto** on risky deploys |
+| `secops_analyst` | Triages the daily scan into a short ordered list; closes a finding only on re-scan evidence | daily 06:30 | — |
+| `hardening_engineer` | Fixes one exposure per work order, with a regression test and before/after evidence | on work order | — |
+
+A breach outranks revenue, so this division sits above the four business seats and
+its work carries priority 9. The **scan itself is not an LLM**: it is
+`ceo/security.py`, deterministic and testable, and the agents interpret it. An
+agent that says "probably fine" cannot overrule a scanner that found a key.
 
 ### Markets & Trading — advisory, paper, sized
 
@@ -315,21 +329,89 @@ journalctl --user -u neon-ceo -f      # logs (Linux)
 
 ---
 
-## 7. Command sheet
+## 7. Security: what is checked, and what happens when it is found
+
+`./ceo/bin/ceo security` (or `python3 -m ceo.cli security`) runs the same checks
+the daemon runs daily. Deterministic, no model, no network unless you ask.
+
+| Check | Catches | Severity |
+|---|---|---|
+| `secrets` | live-looking keys, tokens, private key blocks in any tracked file | critical |
+| `gitignore` | a `.env`, `*.db` or `ceo/var/` that could be committed | high / medium |
+| `exposure` | server-side paths missing from the Pages `exclude` list — the way a login backend leaks | high |
+| `permissions` | the ledger, briefs or artifacts readable by other users; world-writable files | medium / high |
+| `headers` | CSP, `frame-ancestors`, HSTS or `nosniff` removed; `'unsafe-eval'` added back | high |
+| `listeners` | anything (especially Ollama) bound to `0.0.0.0` on shared wifi | medium / high |
+| `backups` | no backup, or one older than 7 days | high |
+| `online` (`--online`) | the **live site** answering `200` for `/apps-script`, `/ceo`, `/.git/config`, `/.env` | critical |
+
+Response ladder, from `org.json` → `security_doctrine`:
+
+| Severity | Response |
+|---|---|
+| critical | stop other work, fix within 24h, **approval row opened automatically**, operator told today |
+| high | fix within 7 days, scheduled like revenue work, one remediation task queued per scan |
+| medium | monthly sweep |
+| low | list it, do not spend a day on it |
+
+What the daemon does by itself, every day: backs the ledger up with SQLite's own
+`backup()` API (`ceo/var/backups/ceo-<date>.db`, owner-only, 14 kept), runs the
+scan, writes `ceo/var/security/<date>.{md,json}`, and — if anything is critical
+or high — queues exactly one `hardening_engineer` task at priority 9 and, for
+critical, an approval.
+
+**Hardening done at the source, not just reported:** the ledger, artifacts,
+briefs and backups are written `0600` in `0700` folders, because they hold client
+names and prices; the scan would otherwise flag the machine's own output every day.
+
+**Data never leaves by accident.** If you ever add a cloud key, every prompt is
+redacted first — SA ID numbers, phone numbers, emails, account-number runs and
+anything credential-shaped become `[ID-REDACTED]`, `[EMAIL-REDACTED]`,
+`[KEY-REDACTED]`, and the count is logged in `runs`. Set
+`security.redact_cloud_prompts: false` only if you have thought about it.
+
+An incident, in order: **contain** (stop the daemon: `ceo approve` nothing, take
+the site behind Cloudflare "Under Attack" if it is live), **rotate** every key
+touching the exposure, **restore** from `ceo/var/backups/`, **notify** (POPIA if
+personal data was involved), **explain** in `decisions`. `ciso` writes the
+report; you make the calls.
+
+**What this is not:** not an antivirus, not a firewall, not a WAF replacement and
+not a penetration test. It covers the failure modes this business actually has —
+leaked keys, published backends, weak headers, exposed model servers, no backups —
+and it says which checks ran so a green report is never mistaken for safety.
+
+---
+
+## 8. Command sheet
+
+The wrapper means you never type `python -m`:
 
 ```bash
-python3 -m ceo.cli run                 # the always-alive loop
-python3 -m ceo.cli tick                # one pass (cron, Task Scheduler, CI)
-python3 -m ceo.cli status              # heartbeat, queue, approvals, spend
-python3 -m ceo.cli brief               # today's brief, built from the ledger
-python3 -m ceo.cli org --verbose       # the workforce + job descriptions + handoffs
-python3 -m ceo.cli ask developer "scope a fix for the order-form bug"
-python3 -m ceo.cli approvals           # what is waiting on you
-python3 -m ceo.cli approve <id> --yes  # decide one
-python3 -m ceo.cli doctor              # readiness, with fixes
-python3 -m ceo.cli models              # free models for this RAM
-python3 -m unittest discover -s ceo/tests -t .   # 61 tests, no network, no key
+./ceo/bin/ceo doctor                   # Linux/macOS (or: export PATH="$PWD/ceo/bin:$PATH")
+.\ceo.cmd doctor                       # Windows PowerShell / cmd
 ```
+
+```bash
+ceo run                                # the always-alive loop
+ceo tick                               # one pass (cron, Task Scheduler, CI)
+ceo status                             # heartbeat, queue, approvals, spend, security
+ceo brief                              # today's brief, built from the ledger
+ceo org --verbose                      # the workforce + job descriptions + handoffs
+ceo add admin_manager "Fulfil order #1 - Construction roadmap" \
+    --payload industry=Construction --priority 9
+ceo tell developer "scope a fix for the order-form bug"
+ceo security                           # scan now, human-readable
+ceo security --online --fail-on critical   # probe the live site for exposed source
+ceo approvals                          # what is waiting on you
+ceo approve <id> --yes                 # decide one
+ceo doctor                             # readiness, with fixes
+ceo models                             # free models for this RAM
+python3 -m unittest discover -s ceo/tests -t .   # 91 tests, no network, no key
+```
+
+Every `ceo ...` line also works as `python3 -m ceo.cli ...`; the wrapper just
+saves typing and makes the Windows path behave.
 
 Add work by hand (this is how you drive it from your side):
 
@@ -347,7 +429,7 @@ Or let a real event do it: point the Apps Script intake at a webhook that runs
 
 ---
 
-## 8. The R0 plan — first four weeks
+## 9. The R0 plan — first four weeks
 
 The machine cannot conjure a client. It can make sure nothing is dropped, and
 that the cheapest thing that earns a rand is always in front of you.
@@ -381,7 +463,7 @@ and rejects any spend that an order has not already covered.
 
 ---
 
-## 9. What this is not
+## 10. What this is not
 
 * **Not a lawyer, accountant or tax practitioner.** The site says so; every
   document agent says so. It drafts, it does not certify.
@@ -395,12 +477,12 @@ and rejects any spend that an order has not already covered.
 
 ---
 
-## 10. Files and tests
+## 11. Files and tests
 
 ```
 ceo/
-├── org.json               5 divisions, operator seats, budget rules
-├── agents.json            15 job descriptions (the real deliverable)
+├── org.json               6 divisions, operator seats, budget + security doctrine
+├── agents.json            18 job descriptions (the real deliverable)
 ├── config.json            cadence, models per tier, caps, quiet hours
 ├── daemon.py              the always-alive loop, dispatch, briefs, lock
 ├── state.py               SQLite ledger: tasks, runs, handoffs, approvals, spend
@@ -408,11 +490,14 @@ ceo/
 ├── router.py              RAM tier → model; local → local-small → cloud → offline
 ├── backends.py            Ollama + OpenAI-compatible + honest offline stub
 ├── prompts.py             JD → prompt; strict HANDOFF parsing
+├── security.py            deterministic scan: secrets, exposure, permissions,
+│                          headers, listeners, backups, online probe + redaction
 ├── cli.py                 run · tick · status · brief · org · ask · approvals · doctor · models
+├── bin/ceo + ../../ceo.cmd wrappers so you type `ceo doctor`, not `python -m ...`
 ├── scripts/pull-models.sh free models that fit this machine
 ├── service/               systemd units + timer, launchd plist, Windows tasks, install.sh
 ├── workflows/ceo-tests.yml CI copy - installed by install-workflows.sh
-└── tests/                 61 tests: cadence, leases, handoffs, gates, quiet hours
+└── tests/                 91 tests: cadence, leases, handoffs, gates, quiet hours
 ```
 
 CI needs one command, because GitHub only runs workflows from
@@ -424,7 +509,7 @@ allowed to write that path (the same limitation `neon_agents/` documented):
 ./ceo/install-workflows.sh --commit   # copy and commit, then: git push
 ```
 
-It needs no secrets: the job compiles the package, runs all 61 tests, checks the
+It needs no secrets: the job compiles the package, runs all 91 tests, checks the
 org chart is internally consistent, and proves a tick works with no model at all.
 
 ```bash

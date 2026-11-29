@@ -19,7 +19,7 @@ import os
 import shutil
 import sys
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from . import prompts, scheduler
 from .daemon import AlreadyRunning, Daemon
@@ -128,6 +128,66 @@ def cmd_org(args) -> int:
 
 def divisions_agents(org) -> List[str]:
     return [agent for division in org["divisions"] for agent in division["agents"]]
+# -------------------------------------------------------------------------- add
+def cmd_add(args) -> int:
+    """Hand the CEO a piece of work without writing Python."""
+    daemon = _daemon(args)
+    agent = daemon.by_id.get(args.agent)
+    if not agent:
+        print(f"no such agent: {args.agent}\n\navailable:\n  "
+              + "\n  ".join(f"{a['id']:<18} {a['title']}" for a in daemon.agents))
+        return 2
+    payload: Dict[str, str] = {}
+    for pair in args.payload or []:
+        if "=" in pair:
+            key, value = pair.split("=", 1)
+            payload[key.strip()] = value.strip()
+    task_id = daemon.ledger.enqueue(
+        agent=agent["id"], division=agent["division"], title=args.title,
+        kind=args.kind, payload=payload, priority=args.priority)
+    if not task_id:
+        print("that task was already queued today (dedupe key hit)")
+        return 0
+    print(f"{task_id} queued for {agent['id']} - {agent['title']}")
+    print(f"  kind: {args.kind}  priority: {args.priority}"
+          + (f"  payload: {json.dumps(payload)}" if payload else ""))
+    print("  the daemon will pick it up on its next tick; "
+          "`ceo tick` runs one pass now, `ceo status` shows it")
+    return 0
+
+
+# --------------------------------------------------------------------- security
+def cmd_security(args) -> int:
+    from . import security as sec
+    daemon = _daemon(args)
+    conf = dict(daemon.security_config())
+    if args.online:
+        conf["online_probe"] = True
+    result = sec.scan(daemon.root, conf, online=bool(conf.get("online_probe")))
+
+    if args.write:
+        directory = os.path.join(daemon.root, "ceo", "var", "security")
+        os.makedirs(directory, exist_ok=True)
+        day = datetime.now().strftime("%Y-%m-%d")
+        json_path = os.path.join(directory, f"{day}.json")
+        md_path = os.path.join(directory, f"{day}.md")
+        with open(json_path, "w", encoding="utf-8") as handle:
+            json.dump(result, handle, indent=2, ensure_ascii=False)
+        with open(md_path, "w", encoding="utf-8") as handle:
+            handle.write(sec.report_markdown(result))
+        print(f"written: {os.path.relpath(md_path, daemon.root)}", file=sys.stderr)
+
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        print(sec.report_markdown(result))
+
+    threshold = args.fail_on or conf.get("fail_on", "high")
+    worst = sec.SEVERITIES.get(result["worst"], -1)
+    limit = sec.SEVERITIES.get(threshold, sec.SEVERITIES["high"])
+    return 1 if worst >= limit and worst >= 0 else 0
+
+
 # -------------------------------------------------------------------------- ask
 def cmd_ask(args) -> int:
     daemon = _daemon(args)
@@ -285,6 +345,18 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("run", help="run the always-alive daemon").set_defaults(func=cmd_run)
     sub.add_parser("tick", help="one pass, then exit").set_defaults(func=cmd_tick)
 
+    add = sub.add_parser("add", help="queue a piece of work for one agent")
+    add.add_argument("agent", help="agent id, e.g. admin_manager")
+    add.add_argument("title", help="what needs doing, in one line")
+    add.add_argument("--kind", default="plan",
+                     choices=["plan", "publish", "send", "spend", "trade",
+                              "deploy", "submit"],
+                     help="use publish/send/spend/trade/deploy/submit to force approval")
+    add.add_argument("--priority", type=int, default=5, help="1-10, higher first")
+    add.add_argument("--payload", action="append", metavar="KEY=VALUE",
+                     help="repeatable detail, e.g. --payload industry=Construction")
+    add.set_defaults(func=cmd_add)
+
     status = sub.add_parser("status", help="what is happening")
     status.add_argument("--strict", action="store_true",
                         help="exit 1 when the daemon is not alive")
@@ -302,6 +374,21 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("agent")
     ask.add_argument("message")
     ask.set_defaults(func=cmd_ask)
+
+    tell = sub.add_parser("tell", help="same as ask - talk to one agent")
+    tell.add_argument("agent")
+    tell.add_argument("message")
+    tell.set_defaults(func=cmd_ask)
+
+    security = sub.add_parser("security", help="run the security scan now")
+    security.add_argument("--json", action="store_true")
+    security.add_argument("--write", action="store_true",
+                          help="save the report into ceo/var/security/")
+    security.add_argument("--online", action="store_true",
+                          help="also probe the live site for exposed source")
+    security.add_argument("--fail-on", choices=["critical", "high", "medium", "low"],
+                          help="exit 1 at or above this severity (default: config)")
+    security.set_defaults(func=cmd_security)
 
     sub.add_parser("approvals", help="what waits on a human").set_defaults(func=cmd_approvals)
 

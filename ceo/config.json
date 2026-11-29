@@ -49,5 +49,19 @@
   "handoff_policy": "all",
   "max_handoff_depth": 3,
   "max_open_tasks_per_agent": 3,
-  "history_lines": 25
+  "history_lines": 25,
+  "security": {
+    "scan_daily": true,
+    "fail_on": "high",
+    "online_probe": false,
+    "probe_base_url": "https://www.neonlegacies.co.za",
+    "probe_paths": ["/apps-script/", "/cloudflare/", "/ceo/", "/neon_agents/",
+                    "/.git/config", "/.env"],
+    "probe_timeout": 8,
+    "backup_path": "ceo/var/backups",
+    "backup_max_age_days": 7,
+    "backup_keep_days": 14,
+    "listener_allowlist": [22, 53, 80, 443],
+    "redact_cloud_prompts": true
+  }
 }

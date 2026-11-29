@@ -57,5 +57,5 @@ else
   echo "  git add $DST && git commit -m 'Add CEO tests workflow' && git push"
 fi
 echo
-echo "It needs no secrets. It runs: compile check, 61 unit tests,"
-echo "an org-chart consistency check and a tick with no model at all."
+echo "It needs no secrets. It runs: compile check, 91 unit tests,"
+echo "an org-chart consistency check, a security scan and a tick with no model at all."

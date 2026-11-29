@@ -31,6 +31,10 @@ jobs:
         run: python -c "import ceo.cli, ceo.daemon, ceo.router, ceo.prompts"
       - name: Unit tests
         run: python -m unittest discover -s ceo/tests -t . -v
+      - name: Security scan - nothing critical (leaked key, exposed source)
+        run: python -m ceo.cli security --fail-on critical
+      - name: The front door must queue work
+        run: python -m ceo.cli add admin_manager "ci smoke test" --priority 1
       - name: The org chart must be internally consistent
         run: python -m ceo.cli org
       - name: A tick must work with no model at all

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# The front door on Linux/macOS: `ceo doctor` instead of `python3 -m ceo.cli doctor`.
+#
+#   ./ceo/bin/ceo status
+#   ./ceo/bin/ceo security
+#
+# To drop the path, once per shell (or put it in ~/.bashrc):
+#   export PATH="$PWD/ceo/bin:$PATH"
+set -eu
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+exec python3 -m ceo.cli "$@"

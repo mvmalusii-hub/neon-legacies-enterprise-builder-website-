@@ -59,6 +59,9 @@ def make_repo(**overrides):
         "approval_kinds": ["publish", "send", "spend", "trade", "deploy", "submit"],
         "max_handoff_depth": 3, "max_open_tasks_per_agent": 3,
         "max_new_tasks_per_tick": 2,
+        # Security is exercised in test_security.py; the clock tests below must
+        # not have a remediation task stealing the single worker.
+        "security": {"scan_daily": False, "backup_path": "ceo/var/backups"},
     }
     config.update(overrides)
     with open(os.path.join(root, "ceo", "config.json"), "w", encoding="utf-8") as handle:
