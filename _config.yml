@@ -26,4 +26,5 @@ exclude:
   - layouts
   - tools
   - neon_agents
+  - ceo
   - .htaccess

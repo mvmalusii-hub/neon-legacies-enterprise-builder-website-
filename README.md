@@ -112,6 +112,22 @@ python3 -m neon_agents.cli selftest   # offline: both agents, no API key
 python3 -m unittest discover -s neon_agents/tests -p 'test_*.py'
 ```
 
+### The CEO (always-alive workforce)
+[`ceo/`](ceo/README.md) is the operating layer above the agents: fifteen agents in
+five divisions (enterprise operations, engineering, trading, brand, plus the
+office of the CEO), one SQLite ledger, an always-alive supervisor, and a routing
+chain that prefers free local Ollama models, then a cloud key under a daily cap,
+then a labelled offline stub. Budget R0, standard library only.
+
+```bash
+python3 -m ceo.cli doctor            # is this machine ready?
+python3 -m ceo.cli org --verbose     # the workforce and every job description
+python3 -m ceo.cli tick              # one pass, no model needed
+./ceo/service/install.sh             # keep it alive (systemd/launchd/Windows)
+```
+
+Also excluded from the published site.
+
 ---
 
 ## 🛠️ How to Maintain This Site

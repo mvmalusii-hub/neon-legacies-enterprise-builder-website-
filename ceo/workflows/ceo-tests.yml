@@ -1,0 +1,39 @@
+name: CEO tests
+
+# Zero secrets, zero cost: the suite uses a stub router and a temporary ledger,
+# so it proves the scheduling, leases, handoffs and approval gates without a
+# model or an API key.
+on:
+  push:
+    paths:
+      - 'ceo/**'
+      - '.github/workflows/ceo-tests.yml'
+  pull_request:
+    paths:
+      - 'ceo/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: No third-party dependency should be needed
+        run: python -c "import ceo.cli, ceo.daemon, ceo.router, ceo.prompts"
+      - name: Unit tests
+        run: python -m unittest discover -s ceo/tests -t . -v
+      - name: The org chart must be internally consistent
+        run: python -m ceo.cli org
+      - name: A tick must work with no model at all
+        run: |
+          python -m ceo.cli tick
+          python -m ceo.cli status || true

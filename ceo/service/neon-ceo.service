@@ -1,0 +1,31 @@
+[Unit]
+Description=Neon Legacies CEO - always-alive orchestrator
+Documentation=file:%h/neon-legacies/ceo/README.md
+# Start after the network and after Ollama, but do not require them: the daemon
+# is designed to run with no model at all and to recover when one appears.
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# EDIT THIS to the folder that contains ceo/ (your clone of the repo)
+WorkingDirectory=%h/neon-legacies
+ExecStart=/usr/bin/env python3 -m ceo.cli run
+Environment=PYTHONUNBUFFERED=1
+# Survive a crash, a suspend/resume and a battery-flat: this is the "always
+# alive" promise, and it is systemd's job, not the model's.
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=0
+# A CEO that eats the machine is worse than no CEO.
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=70%
+MemoryMax=3G
+# Journal keeps 7 days by default; the real record is ceo/var/ceo.db
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=neon-ceo
+
+[Install]
+WantedBy=default.target

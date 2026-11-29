@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  ~/Library/LaunchAgents/com.neonlegacies.ceo.plist
+
+  keepAlive makes launchd restart the daemon whenever it exits, at boot and after
+  a crash. Replace REPO_PATH with the folder that contains ceo/.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.neonlegacies.ceo</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/env</string>
+    <string>python3</string>
+    <string>-m</string>
+    <string>ceo.cli</string>
+    <string>run</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>REPO_PATH</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>REPO_PATH/ceo/var/ceo.log</string>
+  <key>StandardErrorPath</key>
+  <string>REPO_PATH/ceo/var/ceo.log</string>
+</dict>
+</plist>

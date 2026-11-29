@@ -1,0 +1,53 @@
+{
+  "tick_seconds": 30,
+  "max_workers": 2,
+  "lease_seconds": 900,
+  "heartbeat_stale_after": 180,
+  "quiet_hours": {"start": "23:00", "end": "05:30", "min_priority": 8},
+  "db": "ceo/var/ceo.db",
+  "outbox": "ceo/var/outbox",
+  "briefs": "ceo/var/briefs",
+  "ollama": {
+    "url": "http://127.0.0.1:11434",
+    "timeout_seconds": 180
+  },
+  "ram_tier": "auto",
+  "cloud": {
+    "daily_token_cap": 120000,
+    "enabled_when_offline": false,
+    "providers": {
+      "deepseek": {"base_url": "https://api.deepseek.com", "model": "deepseek-chat", "api_key_env": "DEEPSEEK_API_KEY"},
+      "qwen": {"base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus", "api_key_env": "QWEN_API_KEY"},
+      "groq": {"base_url": "https://api.groq.com/openai/v1", "model": "llama-3.3-70b-versatile", "api_key_env": "GROQ_API_KEY"},
+      "openrouter": {"base_url": "https://openrouter.ai/api/v1", "model": "meta-llama/llama-3.3-70b-instruct:free", "api_key_env": "OPENROUTER_API_KEY"}
+    }
+  },
+  "models": {
+    "low": {
+      "reason": "qwen3:4b",
+      "fast": "qwen3:1.7b",
+      "code": "qwen2.5-coder:1.5b",
+      "vision": "gemma3:4b",
+      "embed": "nomic-embed-text"
+    },
+    "mid": {
+      "reason": "qwen3:8b",
+      "fast": "qwen3:1.7b",
+      "code": "qwen2.5-coder:7b",
+      "vision": "gemma3:4b",
+      "embed": "nomic-embed-text"
+    },
+    "high": {
+      "reason": "qwen3:14b",
+      "fast": "qwen3:4b",
+      "code": "qwen2.5-coder:14b",
+      "vision": "gemma3:12b",
+      "embed": "nomic-embed-text"
+    }
+  },
+  "approval_kinds": ["publish", "send", "spend", "trade", "deploy", "submit"],
+  "handoff_policy": "all",
+  "max_handoff_depth": 3,
+  "max_open_tasks_per_agent": 3,
+  "history_lines": 25
+}

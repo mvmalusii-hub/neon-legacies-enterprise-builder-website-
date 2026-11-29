@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "company": "Neon Legacies Group",
+  "operator": "Msimelelo Victor Malusi",
+  "operator_seats": [
+    "CEO, Neon Legacies Enterprise Builder (Pty) Ltd",
+    "Admin Manager, Liwelile Impumelelo Community Centre (NPO 167-542 / PBO 930052254)",
+    "Programmer & Software Developer (github.com/mvmalusii-hub + local machine)",
+    "Trader & trading-platform developer",
+    "Brand / design lead"
+  ],
+  "budget": {
+    "currency": "ZAR",
+    "cash_per_month": 0,
+    "compute": "local Ollama first; cloud only on a free key and only under the daily token cap",
+    "hard_rules": [
+      "No paid API call while a local model can do the job.",
+      "No spend that is not covered by an already-earned rand.",
+      "Every cloud token is written to the spend ledger before the call is made."
+    ]
+  },
+  "divisions": [
+    {
+      "id": "office",
+      "name": "Office of the CEO",
+      "mandate": "Decide what the machine works on today, in what order, and what the operator must personally approve.",
+      "revenue_role": "cost centre - keeps the other four honest",
+      "agents": ["chief_of_staff", "chief_finance", "records_clerk"]
+    },
+    {
+      "id": "enterprise",
+      "name": "Enterprise Operations",
+      "mandate": "Turn Neon Legacies document and compliance products into paid, delivered orders, and keep Liwelile Impumelelo compliant and fundable.",
+      "revenue_role": "primary cash: file systems R600-R800, roadmap+policy packs R950-R1,200, compliance packs R6,000, single documents R300-R1,500",
+      "agents": ["ops_director", "admin_manager", "compliance_lead", "leads_warden"]
+    },
+    {
+      "id": "engineering",
+      "name": "Product & Engineering",
+      "mandate": "Ship working software across the GitHub estate and this machine, without ever breaking the live neonlegacies.co.za site.",
+      "revenue_role": "product value + reduces delivery cost to zero",
+      "agents": ["eng_director", "developer", "qa_warden"]
+    },
+    {
+      "id": "markets",
+      "name": "Markets & Trading",
+      "mandate": "Research, journal and risk-size trades and trading-platform features. Advisory and paper only until the operator funds an account.",
+      "revenue_role": "upside, not a wage - never counted in the base plan",
+      "agents": ["market_research", "risk_officer"]
+    },
+    {
+      "id": "brand",
+      "name": "Brand, Content & Growth",
+      "mandate": "Keep the lights on: produce the content that earns attention and the attention that earns the next rand.",
+      "revenue_role": "demand generation for all four other divisions",
+      "agents": ["brand_director", "content_studio", "distribution"]
+    }
+  ],
+  "agent_manifest": "ceo/agents.json"
+}
