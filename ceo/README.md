@@ -241,10 +241,29 @@ down" and "the CEO is slower". What to run depends only on RAM:
 Plus `nomic-embed-text` (about 300 MB) for memory and search.
 
 ```bash
-./ceo/scripts/pull-models.sh          # detects your RAM, pulls what fits
-python3 -m ceo.cli models             # print the table + exact pull commands
-python3 -m ceo.cli models --tier low  # force a tier
+./ceo/scripts/pull-models.sh --minimal   # ONE model, ~1.4 GB - the CEO works today
+./ceo/scripts/pull-models.sh             # the whole tier (low = 8.5 GB, mid = 14.9 GB)
+./ceo/scripts/pull-models.sh --status    # installed / partial blobs / disk free
+./ceo/scripts/pull-models.sh --speed-test  # slow line, or stuck?
+python3 -m ceo.cli models                # the table + exact pull commands
 ```
+
+**If a download looks stuck**, in this order:
+
+1. `./ceo/scripts/pull-models.sh --status` - a `partials` line means bytes *are* on
+disk. Ollama resumes them: re-run the same pull, do not delete anything.
+2. `--speed-test` - it fetches 4 MB and reports MB/s with an ETA. 400 KB/s is not
+stuck, it is 6 hours for 8.5 GB; `--minimal` is 50 minutes.
+3. `--minimal` - one model (`qwen3:1.7b`, 1.36 GB). Every agent falls back to the
+`fast` model, so the CEO runs fully with it. Pull the rest overnight.
+4. `ceo doctor` - it now reports partial blobs and the exact size downloaded.
+5. Still nothing moving? `curl -v https://registry.ollama.ai/v2/` - proxy, VPN or
+DNS. Ollama cannot resume across a firewall that drops the connection, but it does
+resume across a normal interruption.
+
+On a metered or shared line, pulling all five models at once is what makes it feel
+hung: `low` is 8.47 GB (measured from the registry), `mid` is 14.89 GB, `high` is
+29.14 GB. The script prints the total and refuses to look surprised by it.
 
 **Why these:** the Qwen3 family is the safest general-purpose local choice for
 tool-calling-shaped work and scales from 0.6B to 235B, so the same family keeps

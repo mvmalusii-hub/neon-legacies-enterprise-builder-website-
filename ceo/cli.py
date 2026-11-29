@@ -374,6 +374,19 @@ def cmd_doctor(args) -> int:
             print(f"  model     {model:<24} {'ok' if model in installed else 'missing'}")
             if model not in installed:
                 notes.append(f"ollama pull {model}")
+    models_dir = os.environ.get("OLLAMA_MODELS") or os.path.expanduser("~/.ollama/models")
+    blobs = os.path.join(models_dir, "blobs")
+    if os.path.isdir(blobs):
+        partials = [name for name in os.listdir(blobs) if "-partial" in name]
+        if partials:
+            size_mb = sum(os.path.getsize(os.path.join(blobs, name))
+                          for name in partials) / 1024 / 1024
+            print(f"download    {len(partials)} partial blob(s), {size_mb:.0f} MB so far")
+            print("            a stopped pull resumes with the same `ollama pull` - "
+                  "it does not start over")
+            print("            is it stuck or slow?  ./ceo/scripts/pull-models.sh --status")
+            notes.append("resume the interrupted pull: "
+                         + "/".join(sorted({m for m in availability['wanted']})))
     print(f"cloud keys  {', '.join(availability['cloud_keys']) or 'none (fully offline)'}")
     print(f"cloud spend {availability['cloud_tokens_today']} / {availability['cloud_cap']}"
           " tokens today")
