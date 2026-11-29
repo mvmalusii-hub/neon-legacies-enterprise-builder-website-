@@ -494,6 +494,7 @@ ceo approve <id> --yes                 # decide one
 ceo doctor                             # readiness, with fixes
 ceo models                             # free models for this RAM
 python3 -m unittest discover -s ceo/tests -t .   # 133 tests, no network, no key
+python3 ceo/scripts/verify-offline.py           # proves it: every connect() raises
 ```
 
 Every `ceo ...` line also works as `python3 -m ceo.cli ...`; the wrapper just
@@ -607,6 +608,10 @@ python3 -m unittest discover -s ceo/tests -t . -v
 ```
 
 The tests use a stub router and a temporary ledger: no model, no network, no API
-key, so CI can prove the wiring on every push. The one thing they cannot prove is
+key, so CI can prove the wiring on every push. That claim is machine-checked, not
+asserted: `ceo/scripts/verify-offline.py` patches `socket.connect`,
+`connect_ex` and `create_connection` to raise, then runs all 133 tests — 133 pass
+with nothing plugged in. Which means CI without secrets cannot leak a client name
+or spend a token, and the suite still runs on a PC with no internet. The one thing they cannot prove is
 whether a 4B model gives good advice — that is what your first two briefs are for.
 
