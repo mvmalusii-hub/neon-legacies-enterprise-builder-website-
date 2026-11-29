@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 import stat
 import time
 import urllib.error
@@ -263,33 +264,106 @@ def check_listeners(proc_net: Optional[str] = None,
 
 
 # --------------------------------------------------------------------- backups
-def check_backups(root: str, path: Optional[str], max_age_days: int = 7) -> List[Finding]:
+def _ledger_has_content(root: str) -> bool:
+    """Is there actually anything to lose? An empty db is not a business."""
+    db_path = os.path.join(root, "ceo", "var", "ceo.db")
+    if not os.path.exists(db_path):
+        return False
+    try:
+        connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return True  # cannot tell - stay conservative and warn
+    try:
+        for table in ("tasks", "decisions", "approvals"):
+            try:
+                row = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
+                if row and int(row[0]) > 0:
+                    return True
+            except sqlite3.Error:
+                continue
+        return False
+    finally:
+        connection.close()
+
+
+def check_backups(root: str, path: Optional[str], max_age_days: int = 7,
+                  mirror: Optional[str] = None,
+                  has_data: Optional[bool] = None) -> List[Finding]:
+    """Severity has to reflect reality, or the finding gets ignored.
+
+    * no ledger yet -> nothing to lose: low, and the first daemon tick fixes it
+    * data but no archive -> high: there is something to lose and no copy
+    * stale archive -> high
+    * no off-machine copy -> medium: a disk failure takes the original and the copy
+    """
+    findings: List[Finding] = []
+    ledger_path = os.path.join(root, "ceo", "var", "ceo.db")
+    if has_data is None:
+        has_data = _ledger_has_content(root)
+
     if not path:
         return [Finding("backups", "medium", "no backup path configured",
-                        "config.security.backup_path is empty",
-                        "point it at a folder and copy ceo/var and the repo into it weekly")]
+                        "security.backup_path is empty",
+                        "set security.backup_path (default ceo/var/backups)")]
+
     directory = path if os.path.isabs(path) else os.path.join(root, path)
-    if not os.path.isdir(directory):
-        return [Finding("backups", "high", "backup folder does not exist",
-                        f"{path} is missing",
-                        f"create {path} and copy ceo/var/ into it")]
-    newest = 0.0
-    for base, _dirs, files in os.walk(directory):
-        for name in files:
-            try:
-                newest = max(newest, os.path.getmtime(os.path.join(base, name)))
-            except OSError:
-                continue
-    if newest == 0.0:
-        return [Finding("backups", "high", "backup folder is empty",
-                        f"{path} contains no files",
-                        "copy ceo/var/ and the working tree into it, then re-scan")]
-    age_days = (time.time() - newest) / 86400
+    if not has_data:
+        findings.append(Finding(
+            "backups", "low", "no ledger yet - nothing to lose",
+            f"{os.path.relpath(ledger_path, root)} does not exist",
+            "the first daemon tick creates an archive automatically",
+            reference="ceo/var/backups"))
+        return findings
+
+    archives = []
+    if os.path.isdir(directory):
+        archives = [os.path.join(directory, name) for name in os.listdir(directory)
+                    if name.endswith(".zip") or name.endswith(".db")]
+    if not archives:
+        severity = "high"
+        findings.append(Finding(
+            "backups", severity, "no backup archive exists",
+            f"{path} has no archive while a ledger exists",
+            "run `ceo backup now` (the daemon does this daily)",
+            reference="ceo/var/backups"))
+        return findings
+
+    newest = max(archives, key=os.path.getmtime)
+    age_days = (time.time() - os.path.getmtime(newest)) / 86400
     if age_days > max_age_days:
-        return [Finding("backups", "high", "backup is stale",
-                        f"newest file in {path} is {age_days:.1f} days old",
-                        f"refresh the backup (allowed age: {max_age_days} days)")]
-    return []
+        findings.append(Finding(
+            "backups", "high", "backup is stale",
+            f"newest archive {os.path.basename(newest)} is {age_days:.1f} days old",
+            f"refresh it (allowed age: {max_age_days} days) - is the daemon running?",
+            reference=os.path.relpath(newest, root)))
+
+    if not mirror:
+        findings.append(Finding(
+            "backups", "medium", "backups never leave this machine",
+            "no security.backup_mirror configured - a disk failure takes the "
+            "original and the copy",
+            "point backup_mirror at a USB drive, a synced folder or another "
+            "machine, then run `ceo backup to <folder>`"))
+    else:
+        mirror_dir = mirror if os.path.isabs(mirror) else os.path.join(root, mirror)
+        mirrored = ([os.path.join(mirror_dir, name) for name in os.listdir(mirror_dir)]
+                    if os.path.isdir(mirror_dir) else [])
+        if not mirrored:
+            findings.append(Finding(
+                "backups", "high", "off-machine backup is missing",
+                f"{mirror} is empty or absent",
+                "run `ceo backup to <folder>` with the drive connected",
+                reference=str(mirror)))
+        else:
+            newest_mirror = max(mirrored, key=os.path.getmtime)
+            age = (time.time() - os.path.getmtime(newest_mirror)) / 86400
+            if age > max_age_days:
+                findings.append(Finding(
+                    "backups", "high", "off-machine backup is stale",
+                    f"newest copy in {mirror} is {age:.1f} days old",
+                    "connect the drive and run `ceo backup to <folder>`",
+                    reference=str(mirror)))
+    return findings
 
 
 # ---------------------------------------------------------------- online probe
@@ -353,7 +427,8 @@ def scan(root: str, config: Optional[Dict[str, Any]] = None,
         ("listeners", lambda: check_listeners(config.get("proc_net"),
                                               config.get("listener_allowlist"))),
         ("backups", lambda: check_backups(root, config.get("backup_path"),
-                                          int(config.get("backup_max_age_days", 7)))),
+                                          int(config.get("backup_max_age_days", 7)),
+                                          config.get("backup_mirror"))),
     ]
     ran: List[str] = []
     for name, func in checks:

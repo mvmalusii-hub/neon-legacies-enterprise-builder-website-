@@ -3,7 +3,11 @@
   "max_workers": 2,
   "lease_seconds": 900,
   "heartbeat_stale_after": 180,
-  "quiet_hours": {"start": "23:00", "end": "05:30", "min_priority": 8},
+  "quiet_hours": {
+    "start": "23:00",
+    "end": "05:30",
+    "min_priority": 8
+  },
   "db": "ceo/var/ceo.db",
   "outbox": "ceo/var/outbox",
   "briefs": "ceo/var/briefs",
@@ -16,10 +20,26 @@
     "daily_token_cap": 120000,
     "enabled_when_offline": false,
     "providers": {
-      "deepseek": {"base_url": "https://api.deepseek.com", "model": "deepseek-chat", "api_key_env": "DEEPSEEK_API_KEY"},
-      "qwen": {"base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus", "api_key_env": "QWEN_API_KEY"},
-      "groq": {"base_url": "https://api.groq.com/openai/v1", "model": "llama-3.3-70b-versatile", "api_key_env": "GROQ_API_KEY"},
-      "openrouter": {"base_url": "https://openrouter.ai/api/v1", "model": "meta-llama/llama-3.3-70b-instruct:free", "api_key_env": "OPENROUTER_API_KEY"}
+      "deepseek": {
+        "base_url": "https://api.deepseek.com",
+        "model": "deepseek-chat",
+        "api_key_env": "DEEPSEEK_API_KEY"
+      },
+      "qwen": {
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "model": "qwen-plus",
+        "api_key_env": "QWEN_API_KEY"
+      },
+      "groq": {
+        "base_url": "https://api.groq.com/openai/v1",
+        "model": "llama-3.3-70b-versatile",
+        "api_key_env": "GROQ_API_KEY"
+      },
+      "openrouter": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "model": "meta-llama/llama-3.3-70b-instruct:free",
+        "api_key_env": "OPENROUTER_API_KEY"
+      }
     }
   },
   "models": {
@@ -45,7 +65,14 @@
       "embed": "nomic-embed-text"
     }
   },
-  "approval_kinds": ["publish", "send", "spend", "trade", "deploy", "submit"],
+  "approval_kinds": [
+    "publish",
+    "send",
+    "spend",
+    "trade",
+    "deploy",
+    "submit"
+  ],
   "handoff_policy": "all",
   "max_handoff_depth": 3,
   "max_open_tasks_per_agent": 3,
@@ -55,13 +82,26 @@
     "fail_on": "high",
     "online_probe": false,
     "probe_base_url": "https://www.neonlegacies.co.za",
-    "probe_paths": ["/apps-script/", "/cloudflare/", "/ceo/", "/neon_agents/",
-                    "/.git/config", "/.env"],
+    "probe_paths": [
+      "/apps-script/",
+      "/cloudflare/",
+      "/ceo/",
+      "/neon_agents/",
+      "/.git/config",
+      "/.env"
+    ],
     "probe_timeout": 8,
     "backup_path": "ceo/var/backups",
     "backup_max_age_days": 7,
     "backup_keep_days": 14,
-    "listener_allowlist": [22, 53, 80, 443],
-    "redact_cloud_prompts": true
+    "listener_allowlist": [
+      22,
+      53,
+      80,
+      443
+    ],
+    "redact_cloud_prompts": true,
+    "backup_mirror": "",
+    "verify_weekly": true
   }
 }

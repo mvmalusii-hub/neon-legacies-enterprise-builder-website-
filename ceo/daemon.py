@@ -270,34 +270,40 @@ class Daemon:
         return self.config.get("security") or {}
 
     def backup_if_due(self, now: Optional[datetime] = None) -> str:
-        """A daily consistent copy of the ledger, kept 14 days. A CEO that loses
-        the client list to a dead disk is not a CEO."""
+        """One archive a day: ledger + artifacts + manifest + restore notes.
+
+        Weekly, it also restores the newest archive into a temp folder and runs
+        SQLite's integrity check. A backup nobody has restored is a hypothesis.
+        """
+        from . import backup as backup_mod
         conf = self.security_config()
-        folder = conf.get("backup_path") or "ceo/var/backups"
-        target_dir = folder if os.path.isabs(folder) else os.path.join(self.root, folder)
-        os.makedirs(target_dir, exist_ok=True)
-        try:
-            os.chmod(target_dir, 0o700)
-        except OSError:
-            pass
         day = (now or datetime.now()).strftime("%Y-%m-%d")
         if self.ledger.kv_get(f"backup:{day}"):
             return ""
-        target = os.path.join(target_dir, f"ceo-{day}.db")
-        self.ledger.backup_to(target)
-        self.ledger.kv_set(f"backup:{day}", target)
 
-        keep = int(conf.get("backup_keep_days", 14))
-        cutoff = (now or datetime.now()).timestamp() - keep * 86400
-        for name in sorted(os.listdir(target_dir)):
-            path = os.path.join(target_dir, name)
-            try:
-                if os.path.getmtime(path) < cutoff:
-                    os.remove(path)
-            except OSError:
-                continue
-        self.log("backup_done", path=os.path.relpath(target, self.root))
-        return target
+        result = backup_mod.create(self.root, self.ledger, conf, when=now)
+        self.ledger.kv_set(f"backup:{day}", result["archive"])
+        self.log("backup_done", archive=os.path.relpath(result["archive"], self.root),
+                 bytes=result["bytes"], artifacts=result["artifacts"],
+                 mirrored=bool(result["mirrored"]))
+
+        week = (now or datetime.now()).strftime("%G-W%V")
+        if conf.get("verify_weekly", True) and not self.ledger.kv_get(f"backup-verify:{week}"):
+            verdict = backup_mod.verify(result["archive"])
+            self.ledger.kv_set(f"backup-verify:{week}", json.dumps(verdict))
+            self.log("backup_verify", ok=verdict["ok"], reason=verdict.get("reason", ""))
+            if not verdict["ok"]:
+                self.ledger.enqueue(
+                    agent="hardening_engineer", division="security",
+                    title="Backup failed its restore test: " + str(verdict.get("reason"))[:120],
+                    kind="plan", priority=9,
+                    payload={"archive": result["archive"], "verdict": verdict},
+                    dedupe_key=f"backup-verify:{week}")
+                self.ledger.request_approval(
+                    agent="ciso", kind="action",
+                    reason="Backup restore test FAILED - the last line of defence is "
+                           "not proven. " + str(verdict.get("reason"))[:200])
+        return result["archive"]
 
     def security_if_due(self, now: Optional[datetime] = None) -> Dict[str, Any]:
         """Run the deterministic scan once a day and turn findings into work.

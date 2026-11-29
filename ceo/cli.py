@@ -34,6 +34,22 @@ def _daemon(args) -> Daemon:
                   config_path=getattr(args, "config", None) or None)
 
 
+def _light_config(root: str, config_path: Optional[str] = None) -> Dict:
+    """Read the config without constructing a Daemon.
+
+    `ceo security` and `ceo backup status` must be able to look at a machine
+    *without creating the ledger first* - otherwise the scan reports on state
+    the scan itself just made. That was a real bug: a fresh checkout reported
+    'no backup archive' because opening the CLI created the database.
+    """
+    path = config_path or os.path.join(root, "ceo", "config.json")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return {}
+
+
 def _ledger(args) -> Ledger:
     daemon = _daemon(args)
     return daemon.ledger
@@ -159,14 +175,14 @@ def cmd_add(args) -> int:
 # --------------------------------------------------------------------- security
 def cmd_security(args) -> int:
     from . import security as sec
-    daemon = _daemon(args)
-    conf = dict(daemon.security_config())
+    root = getattr(args, "root", ROOT) or ROOT
+    conf = dict(_light_config(root, getattr(args, "config", None)).get("security") or {})
     if args.online:
         conf["online_probe"] = True
-    result = sec.scan(daemon.root, conf, online=bool(conf.get("online_probe")))
+    result = sec.scan(root, conf, online=bool(conf.get("online_probe")))
 
     if args.write:
-        directory = os.path.join(daemon.root, "ceo", "var", "security")
+        directory = os.path.join(root, "ceo", "var", "security")
         os.makedirs(directory, exist_ok=True)
         day = datetime.now().strftime("%Y-%m-%d")
         json_path = os.path.join(directory, f"{day}.json")
@@ -175,7 +191,7 @@ def cmd_security(args) -> int:
             json.dump(result, handle, indent=2, ensure_ascii=False)
         with open(md_path, "w", encoding="utf-8") as handle:
             handle.write(sec.report_markdown(result))
-        print(f"written: {os.path.relpath(md_path, daemon.root)}", file=sys.stderr)
+        print(f"written: {os.path.relpath(md_path, root)}", file=sys.stderr)
 
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False))
@@ -240,6 +256,86 @@ def cmd_packs(args) -> int:
     """Deliverable industry packs - list, validate or build."""
     from . import packs
     return packs.cli(args)
+
+
+# ----------------------------------------------------------------------- backup
+def cmd_backup(args) -> int:
+    """Create, inspect, prove or copy the backup - the four things that matter."""
+    from . import backup as backup_mod
+    root = getattr(args, "root", ROOT) or ROOT
+    conf = dict(_light_config(root, getattr(args, "config", None)).get("security") or {})
+
+    if args.action == "status":
+        state = backup_mod.status(root, conf)
+        if not state["archive"]:
+            print("no archive yet - run `ceo backup now`")
+        else:
+            print(f"archive   {os.path.relpath(state['archive'], root)}"
+                  f"  ({state['size_mb']} MB, {state['age_hours']}h old)")
+        if state["mirror_folder"]:
+            if state["mirror_archive"]:
+                print(f"off-site  {state['mirror_folder']}  "
+                      f"({state['mirror_age_hours']}h old)")
+            else:
+                print(f"off-site  {state['mirror_folder']}  - EMPTY, run "
+                      "`ceo backup to <folder>`")
+        else:
+            print("off-site  none configured (security.backup_mirror) - a disk "
+                  "failure takes the original and the copy")
+        return 0
+
+    daemon = _daemon(args)  # only the actions that write need a ledger
+
+    if args.action == "now":
+        result = backup_mod.create(daemon.root, daemon.ledger, conf)
+        print(f"archive   {os.path.relpath(result['archive'], daemon.root)}")
+        print(f"contents  {result['artifacts']} artifact files, ledger "
+              f"{result['counts'] or 'empty'}")
+        print(f"size      {result['bytes'] / 1024:.0f} KB   rotated out: {result['kept']}")
+        if result["mirrored"]:
+            print(f"off-site  {result['mirrored']}")
+        verdict = backup_mod.verify(result["archive"])
+        print(f"restore   {'OK' if verdict['ok'] else 'FAILED: ' + verdict['reason']}")
+        return 0 if verdict["ok"] else 1
+
+    if args.action == "verify":
+        archive = args.path or backup_mod.newest(backup_mod._backup_dir(root, conf))
+        verdict = backup_mod.verify(archive)
+        if not verdict["ok"]:
+            print(f"FAILED  {verdict['reason']}")
+            return 1
+        print(f"restored {os.path.basename(archive)}: integrity ok, "
+              f"{verdict['artifacts']} artifacts, ledger {verdict['counts']}")
+        return 0
+
+    # action == "to"
+    if not args.path:
+        print("say where: ceo backup to E:\\ceo-backups   (or a synced folder)")
+        return 2
+    directory = backup_mod._backup_dir(daemon.root, conf)
+    archive = backup_mod.newest(directory)
+    if not archive:
+        result = backup_mod.create(daemon.root, daemon.ledger, conf)
+        archive = result["archive"]
+    target = backup_mod.mirror(archive, args.path)
+    print(f"copied    {archive} -> {target}")
+    # Remember it, so the daily job keeps the off-machine copy current and the
+    # security scan can check it is fresh instead of warning about the gap.
+    config_path = getattr(args, "config", None) or os.path.join(
+        daemon.root, "ceo", "config.json")
+    try:
+        with open(config_path, encoding="utf-8") as handle:
+            stored = json.load(handle)
+        stored.setdefault("security", {})["backup_mirror"] = os.path.abspath(args.path)
+        with open(config_path, "w", encoding="utf-8") as handle:
+            json.dump(stored, handle, indent=2)
+            handle.write("\n")
+        print(f"saved     security.backup_mirror = {os.path.abspath(args.path)}")
+    except (OSError, ValueError) as exc:
+        print(f"note      could not save the mirror path ({exc}); add it to "
+              "ceo/config.json by hand")
+    print("check     `ceo backup verify` on the drive itself before you trust it")
+    return 0
 
 
 # ----------------------------------------------------------------------- doctor
@@ -414,6 +510,11 @@ def build_parser() -> argparse.ArgumentParser:
     packs_p.add_argument("--out", default=None, help="write the pack here")
     packs_p.add_argument("--force", action="store_true")
     packs_p.set_defaults(func=cmd_packs)
+
+    backup = sub.add_parser("backup", help="create, inspect, verify or mirror a backup")
+    backup.add_argument("action", choices=["now", "status", "verify", "to"])
+    backup.add_argument("path", nargs="?", help="folder for 'to', archive for 'verify'")
+    backup.set_defaults(func=cmd_backup)
 
     sub.add_parser("doctor", help="is this machine ready").set_defaults(func=cmd_doctor)
 

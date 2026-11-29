@@ -354,11 +354,47 @@ Response ladder, from `org.json` → `security_doctrine`:
 | medium | monthly sweep |
 | low | list it, do not spend a day on it |
 
-What the daemon does by itself, every day: backs the ledger up with SQLite's own
-`backup()` API (`ceo/var/backups/ceo-<date>.db`, owner-only, 14 kept), runs the
-scan, writes `ceo/var/security/<date>.{md,json}`, and — if anything is critical
-or high — queues exactly one `hardening_engineer` task at priority 9 and, for
-critical, an approval.
+What the daemon does by itself, every day: writes one **archive** (ledger +
+artifacts + manifest + restore notes), runs the scan, writes
+`ceo/var/security/<date>.{md,json}`, and — if anything is critical or high —
+queues exactly one `hardening_engineer` task at priority 9 and, for critical, an
+approval. Weekly it **restores** the newest archive into a temp folder and runs
+SQLite's `PRAGMA integrity_check`; a failed restore is a priority-9 task plus an
+approval, because that is the day you find out you have nothing.
+
+### Backups: the part that decides whether the business survives
+
+Three separate problems, three separate answers:
+
+| Problem | Answer |
+|---|---|
+| The ledger holds the client list, prices and approvals | Daily archive via SQLite's `backup()` API — consistent even while the daemon runs |
+| The *work* is in `ceo/var/outbox`, which is gitignored — an intact index to nothing is worthless | The archive contains the database **and** the artifacts, briefs and security reports, plus `MANIFEST.json` and `RESTORE.txt` with the exact restore steps |
+| A backup nobody has restored is a hypothesis | Weekly automatic restore test: extract, re-hash against the manifest, `integrity_check`, count rows |
+| Same disk is not a backup | `ceo backup to <folder>` copies it off the machine and **remembers the path**, so the daily job keeps it current |
+
+```bash
+ceo backup status     # archive age, size, and whether the off-machine copy is fresh
+ceo backup now        # create + immediately restore-test it
+ceo backup verify     # prove the newest archive opens (run it on the USB stick too)
+ceo backup to E:\ceo-backups     # or a Google Drive / OneDrive folder
+```
+
+The severity ladder is deliberate, so the finding stays believable:
+
+| Situation | Severity |
+|---|---|
+| no ledger yet (fresh checkout) | **low** — nothing to lose; the first tick fixes it |
+| ledger exists, no archive | **high** |
+| archive older than 7 days | **high** |
+| no off-machine copy configured | **medium** — structural, and one command to fix |
+| mirror configured but empty or stale | **high** |
+
+**The honest gap that remains:** nothing here can invent an off-machine location.
+Until `backup_mirror` points at a USB stick, a synced folder or another machine,
+a dead disk takes the original *and* the copy. `ceo backup to` is a 10-second fix;
+`RESTORE.txt` inside every archive is the insurance that you can do it under
+pressure, not just in theory.
 
 **Hardening done at the source, not just reported:** the ledger, artifacts,
 briefs and backups are written `0600` in `0700` folders, because they hold client
@@ -372,7 +408,7 @@ anything credential-shaped become `[ID-REDACTED]`, `[EMAIL-REDACTED]`,
 
 An incident, in order: **contain** (stop the daemon: `ceo approve` nothing, take
 the site behind Cloudflare "Under Attack" if it is live), **rotate** every key
-touching the exposure, **restore** from `ceo/var/backups/`, **notify** (POPIA if
+touching the exposure, **restore** with `ceo backup verify` then unzip per `RESTORE.txt`, **notify** (POPIA if
 personal data was involved), **explain** in `decisions`. `ciso` writes the
 report; you make the calls.
 
@@ -448,13 +484,16 @@ ceo tell developer "scope a fix for the order-form bug"
 ceo packs list --all                   # 3 ready, 23 not started
 ceo packs validate --all               # refuses a wrong-size or duplicate pack
 ceo packs build --industry construction --force   # writes packs/construction/build/
+ceo backup status                      # is there a copy, is it fresh, is it off-machine
+ceo backup now                         # create + restore-test in one go
+ceo backup to E:\ceo-backups           # copy off the machine and remember the path
 ceo security                           # scan now, human-readable
 ceo security --online --fail-on critical   # probe the live site for exposed source
 ceo approvals                          # what is waiting on you
 ceo approve <id> --yes                 # decide one
 ceo doctor                             # readiness, with fixes
 ceo models                             # free models for this RAM
-python3 -m unittest discover -s ceo/tests -t .   # 111 tests, no network, no key
+python3 -m unittest discover -s ceo/tests -t .   # 133 tests, no network, no key
 ```
 
 Every `ceo ...` line also works as `python3 -m ceo.cli ...`; the wrapper just
@@ -537,6 +576,8 @@ ceo/
 ├── router.py              RAM tier → model; local → local-small → cloud → offline
 ├── backends.py            Ollama + OpenAI-compatible + honest offline stub
 ├── prompts.py             JD → prompt; strict HANDOFF parsing
+├── backup.py              archive (ledger + artifacts + manifest + restore notes),
+│                          rotation, weekly restore test, off-machine mirror
 ├── security.py            deterministic scan: secrets, exposure, permissions,
 │                          headers, listeners, backups, online probe + redaction
 ├── packs.py               industry packs: validate against the published count,
@@ -546,7 +587,7 @@ ceo/
 ├── scripts/pull-models.sh free models that fit this machine
 ├── service/               systemd units + timer, launchd plist, Windows tasks, install.sh
 ├── workflows/ceo-tests.yml CI copy - installed by install-workflows.sh
-└── tests/                 111 tests: cadence, leases, handoffs, gates, quiet hours
+└── tests/                 133 tests: cadence, leases, handoffs, gates, quiet hours
 ```
 
 CI needs one command, because GitHub only runs workflows from
@@ -558,7 +599,7 @@ allowed to write that path (the same limitation `neon_agents/` documented):
 ./ceo/install-workflows.sh --commit   # copy and commit, then: git push
 ```
 
-It needs no secrets: the job compiles the package, runs all 111 tests, checks the
+It needs no secrets: the job compiles the package, runs all 133 tests, checks the
 org chart is internally consistent, and proves a tick works with no model at all.
 
 ```bash

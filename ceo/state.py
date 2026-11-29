@@ -150,11 +150,16 @@ class Ledger:
         self._db.executescript(SCHEMA)
         self._db.commit()
         # The ledger holds client names, prices and personal notes. Nobody else
-        # on the machine needs to read it, so do not leave it 0644.
-        try:
-            os.chmod(self.path, 0o600)
-        except OSError:
-            pass
+        # on the machine needs to read it, so do not leave it 0644 - and that
+        # includes the WAL and shared-memory files SQLite creates beside it.
+        self._restrict()
+
+    def _restrict(self) -> None:
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.chmod(self.path + suffix, 0o600)
+            except OSError:
+                continue
 
     def backup_to(self, target: str) -> str:
         """A consistent copy while the daemon keeps running - SQLite's own API,
