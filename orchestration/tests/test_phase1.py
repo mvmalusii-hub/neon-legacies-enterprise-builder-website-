@@ -200,6 +200,41 @@ def test_ceo_escalates_when_no_worker_matches(monkeypatch):
     assert any("unavailable worker" in conflict for conflict in payload["conflicts"])
 
 
+def test_ceo_falls_through_to_the_next_provider(monkeypatch):
+    monkeypatch.setenv("NEON_AI_GATEWAY_TOKEN", "gw-token")
+    monkeypatch.setenv("NEON_AI_GATEWAY_BASE_URL", "https://gw.test")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "ds-key")
+    monkeypatch.delenv("QWEN_API_KEY", raising=False)
+
+    ceo = CeoOrchestrator({}, offline=False)
+
+    def fake_chat(name, system, user, max_tokens):
+        if name == "neon":
+            raise RuntimeError("429 daily spend limit")
+        return {"tasks": [{"worker": "onboard", "task": "classify"}]}
+
+    monkeypatch.setattr(ceo, "_chat_json", fake_chat)
+    assert ceo._providers() == ["neon", "deepseek"]
+    assert ceo._llm_json("s", "u")["tasks"][0]["worker"] == "onboard"
+
+
+def test_ceo_reports_every_provider_failure(monkeypatch):
+    monkeypatch.setenv("NEON_AI_GATEWAY_TOKEN", "gw-token")
+    monkeypatch.setenv("NEON_AI_GATEWAY_BASE_URL", "https://gw.test")
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("QWEN_API_KEY", raising=False)
+
+    ceo = CeoOrchestrator({}, offline=False)
+
+    def always_fail(name, system, user, max_tokens):
+        raise RuntimeError(f"{name} is down")
+
+    monkeypatch.setattr(ceo, "_chat_json", always_fail)
+    with pytest.raises(RuntimeError) as caught:
+        ceo._llm_json("s", "u")
+    assert "neon" in str(caught.value) and "down" in str(caught.value)
+
+
 # ----------------------------------------------------------------- audit --
 def test_audit_posts_rows_with_the_bearer_token():
     seen = {}

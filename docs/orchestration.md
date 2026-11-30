@@ -153,14 +153,18 @@ Tests: `python3 -m pytest orchestration/tests -q` (12) and
 
 ## Findings from the live run
 
-1. **AI Gateway daily spend cap.** The gateway is reachable and the token works
-   (`/v1/models` → 69 models), but paid inference returns
-   `429 You've reached your AI Gateway daily spend limit` on this new
-   organisation. Only one zero-priced model exists (`gemini-nano-banana-2-1`,
-   an image model). The CEO handled it exactly as designed: degraded to Onboard,
-   recorded both failures as conflicts, escalated. To get model-driven planning,
-   add credits to the Neon org (Console → Billing → AI Gateway) or point
-   `CEO_MODEL` at an allowed model.
+1. **AI Gateway daily spend limit, not the balance.** The gateway authenticates
+   and lists models, but paid inference returns
+   `429 REQUEST_LIMIT_EXCEEDED … daily spend limit` with `retry-after: 3600`, and
+   every model reports `enabled: false` with `recovery_url` pointing at Neon
+   support. This was still true with **$105 of credits** on the org (checked
+   2026-11-30 10:06 UTC), so credits are not the limiter: the org's *daily spend
+   limit* has to be raised (Console AI Gateway limits, or the support modal the
+   error links to). Only one zero-priced model exists in the catalog.
+   Mitigation shipped: the CEO now tries providers in order —
+   **AI Gateway → DeepSeek → Qwen → offline router** — so a gateway cap falls
+   through to a direct key (`DEEPSEEK_API_KEY` / `QWEN_API_KEY`) and only then
+   degrades. A run is never lost; the failure is recorded as a conflict.
 2. **TLS through a filtering proxy.** Python's bundled certifi does not trust
    the gateway's Amazon chain in this sandbox; curl/Node use the system store.
    `AI_CA_BUNDLE=<system bundle>` makes the SDK verify properly — no

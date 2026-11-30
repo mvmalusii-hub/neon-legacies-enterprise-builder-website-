@@ -75,14 +75,36 @@ class CeoOrchestrator:
         self.timeout = timeout
 
     # -- model calls ------------------------------------------------------
-    def _llm_json(self, system: str, user: str, max_tokens: int = 800) -> Dict[str, Any]:
+    def _providers(self) -> list[str]:
+        """Gateway first, then whichever direct provider keys exist.
+
+        Credits/quotas are per provider: when the gateway is capped the CEO can
+        still plan and synthesise with DeepSeek/Qwen instead of degrading to the
+        deterministic intake router.
+        """
+        from neon_agents import provider as agent_provider
+
+        order: list[str] = []
+        if os.getenv("NEON_AI_GATEWAY_TOKEN") and os.getenv("NEON_AI_GATEWAY_BASE_URL"):
+            order.append("neon")
+        for name in ("deepseek", "qwen"):
+            if os.getenv(agent_provider.PROVIDERS[name]["api_key_env"]):
+                order.append(name)
+        return order
+
+    def _chat_json(self, name: str, system: str, user: str,
+                   max_tokens: int) -> Dict[str, Any]:
         from openai import OpenAI
         from neon_agents import provider as agent_provider
 
-        config = agent_provider.configure_gateway(self.model)
+        if name == "neon":
+            config = agent_provider.configure_gateway(self.model)
+        else:
+            config = agent_provider.PROVIDERS[name]
         api_key = os.getenv(config["api_key_env"], "")
         if not api_key:
             raise RuntimeError(f"{config['api_key_env']} is not set")
+
         kwargs: Dict[str, Any] = {"api_key": api_key, "base_url": config["base_url"]}
         ca_bundle = os.getenv("AI_CA_BUNDLE")
         if ca_bundle:
@@ -97,8 +119,17 @@ class CeoOrchestrator:
             max_tokens=max_tokens,
             response_format={"type": "json_object"},
         )
-        content = response.choices[0].message.content or ""
-        return _json_from(content)
+        return _json_from(response.choices[0].message.content or "")
+
+    def _llm_json(self, system: str, user: str, max_tokens: int = 800) -> Dict[str, Any]:
+        errors: list[str] = []
+        for name in self._providers():
+            try:
+                return self._chat_json(name, system, user, max_tokens)
+            except Exception as exc:  # try the next provider, keep the reason
+                errors.append(f"{name}: {type(exc).__name__}: {exc}"[:180])
+        raise RuntimeError("; ".join(errors) if errors else "no LLM provider configured")
+
 
     # -- planning ---------------------------------------------------------
     async def _plan(self, request: str) -> List[Dict[str, str]]:
