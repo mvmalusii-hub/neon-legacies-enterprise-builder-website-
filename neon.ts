@@ -8,7 +8,7 @@ export default defineConfig({
   auth: true,
   aiGateway: true,
   functions: {
-    hello: { name: "Hello World", source: "./hello.ts" },
+    health: { name: "Health", source: "./health.ts" },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

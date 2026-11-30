@@ -30,8 +30,8 @@ const DENY_FILES = new Set([
     'Gemfile.lock', 'CNAME', 'README.md', 'WEBSITE_TEST_REPORT.md',
     '_config.yml', 'config.yml', '.gitignore', '.htaccess',
     'results_onboard_review.json',
-    // Neon CLI config: server-side policy, not a web asset.
-    'neon.ts', 'hello.ts', 'skills-lock.json'
+    // Neon CLI config + Functions: server-side, not web assets.
+    'neon.ts', 'hello.ts', 'health.ts', 'skills-lock.json'
 ]);
 
 async function copyTree(from, to) {

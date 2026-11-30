@@ -277,7 +277,50 @@ node apps-script/test/cloudflare-worker.test.js
 
 ---
 
-## 9. Rollback
+## 10. Neon project services (CLI-provisioned)
+
+| | |
+|---|---|
+| Project | `neon-legacies` (`tiny-moon-04002155`) |
+| Branch | `production` (`br-bold-resonance-bgq7bs7w`), default |
+| Region / engine | `aws-eu-central-1`, Postgres 18 |
+| Policy | `neon.ts` — Auth, AI Gateway, Functions (`health`), Realtime |
+
+`neon deploy` applied that policy and pulled 11 variables into `.env.local`
+(gitignored): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`,
+`NEON_BRANCH_ID`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`,
+`NEON_FUNCTION_HOST_SUFFIX`, `NEON_AI_GATEWAY_BASE_URL`,
+`NEON_AI_GATEWAY_TOKEN`, `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`.
+
+| Service | Verified by | Wired into the app? |
+|---|---|---|
+| **Postgres** | `db/schema.sql` applied (8 tables); `npm run smoke:neon` → 10/10 checks (signup, verify, session, order, upload byte-for-byte, cron purge) | **Yes.** `DATABASE_URL` → `pg` on Vercel (`attachDatabasePool`), WebSocket driver only for machines that cannot reach 5432 |
+| **Functions** | `curl` on `…-health.compute.c-9.eu-central-1.aws.neon.tech/` → `{"ok":true,…,"counts":{…}}` | As an ops probe (`health.ts`). The site's request path stays on Vercel |
+| **Neon Auth** | `curl $NEON_AUTH_JWKS_URL` → Ed25519 JWKS, HTTP 200 | **No** — the app has its own scrypt/session auth with tests; the Neon skill explicitly says not to replace a working auth server |
+| **AI Gateway** | `GET /v1/models` → 69/69 enabled; `POST /v1/chat/completions` → HTTP 200 | **No** — the site makes no LLM calls (only the local `neon_agents/` + `ceo/` tooling does) |
+| **Realtime** | `neon realtime subscribe "select count(*) as users from users"` → initial snapshot + “Live — waiting for changes” | **No** — no reactive UI to subscribe yet |
+
+Commands:
+
+```bash
+npm run db:migrate:http   # schema over 443 (when 5432 is blocked)
+npm run db:migrate        # schema over the direct host (normal networks/CI)
+npm run smoke:neon        # 10 end-to-end checks against the real branch
+neon realtime subscribe "select count(*) as users from users"
+```
+
+Notes:
+- From this sandbox, TCP 5432 is accepted then reset after the SSL request, so
+  migrations and the smoke test use Neon's WebSocket driver over 443. Vercel
+  reaches 5432 normally, which is why the app keeps `pg`.
+- `DATABASE_URL` in `.env.local` is quoted; paste the value **without** the
+  surrounding quotes when adding it to Vercel.
+- The function created by `neon init` (`hello`) was replaced by `health`; the
+  old deployment may linger until `neon functions delete hello`.
+
+---
+
+## 11. Rollback
 
 - **Vercel**: *Deployments → previous → Promote to Production*. The schema is
   additive, so an older build keeps working.
