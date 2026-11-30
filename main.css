@@ -2691,9 +2691,10 @@ h3 {
     padding: 0;
 }
 .flyer-card {
-    max-width: 1180px;
+    /* Fill the content column like every other page - no poster cap. */
+    max-width: none;
     width: 100%;
-    margin: 0 auto;
+    margin: 0;
     border-radius: 20px;
 }
 .flyer-hero {
@@ -2702,7 +2703,8 @@ h3 {
 .flyer-hero-img {
     display: block;
     width: 100%;
-    height: 340px;
+    /* Scales with the page instead of a fixed 340px banner. */
+    height: clamp(240px, 28vw, 480px);
     object-fit: cover;
 }
 .flyer-hero-copy {
@@ -2714,4 +2716,12 @@ h3 {
 @media (max-width: 760px) {
     .flyer-hero-img { height: 200px; }
     .flyer-body { padding: 24px 20px 30px; }
+}
+
+/* Belt and braces: whatever else main.css says, the flyer pages fill the
+   content column (the old 900px poster cap is gone). */
+.page-flyer .flyer-wrapper,
+.page-flyer .flyer-card {
+    max-width: none;
+    width: 100%;
 }
