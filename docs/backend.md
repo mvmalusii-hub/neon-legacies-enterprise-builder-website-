@@ -128,6 +128,33 @@ Token scopes: `VERCEL_TOKEN` from <https://vercel.com/account/tokens>;
 *Zone Settings:Edit*; `GH_PAGES_TOKEN` is a classic PAT with `repo`
 (the app token CI uses deliberately has no `workflows`/Pages write).
 
+### No Cloudflare API token? Two supported paths
+
+Some hardened networks block creating Cloudflare API tokens. Nothing here needs
+one — both fixes below are dashboard edits:
+
+**1. Keep Cloudflare in front (2 clicks).** SSL/TLS ▸ Edge Certificates ▸
+**Always Use HTTPS = On**. Then paste `cloudflare/security-headers.worker.js`
+into Workers & Pages and add the route `www.neonlegacies.co.za/*` if you also
+want the CSP/HSTS without moving hosts. `npm run verify:live` confirms it.
+
+**2. Bypass the Cloudflare edge (recommended once Vercel is live).** After the
+Vercel deployment exists, set the `www` CNAME to `cname.vercel-dns.com` with
+**Proxy status = DNS only (grey cloud)**. Vercel then terminates TLS, answers
+`http://` with a 308, and sends HSTS/CSP from `vercel.json` — no Cloudflare
+setting or token involved. The trade-off is that Cloudflare's WAF/caching no
+longer sits in front; re-enable the orange cloud later if you want them back,
+together with option 1.
+
+### Checking the result
+
+```bash
+npm run verify:live        # read-only: https, redirect, headers, API, leaks
+```
+
+It prints a PASS/FAIL line per requirement and exits non-zero while anything is
+still missing, so it works as a gate after each dashboard step.
+
 ---
 
 ## 4. Moving the domain from GitHub Pages to Vercel

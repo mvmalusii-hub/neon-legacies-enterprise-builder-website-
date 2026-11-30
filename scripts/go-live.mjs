@@ -76,7 +76,99 @@ async function cloudflare(method, endpoint, body) {
     return data || { result: [] };
 }
 
+/**
+ * --verify: read-only checks against the live site. No credentials, no writes.
+ * This is the "what is still missing?" command, and the one to run after each
+ * dashboard step.
+ */
+async function verifyLive() {
+    const base = String(env.APP_URL || 'https://www.neonlegacies.co.za').replace(/\/+$/, '');
+    const httpBase = base.replace(/^https:/, 'http:');
+    const results = [];
+
+    async function check(name, fn) {
+        try {
+            results.push({ name: name, ok: true, detail: await fn() });
+        } catch (err) {
+            results.push({ name: name, ok: false, detail: err.message });
+        }
+    }
+
+    await check('https page answers 200', async function () {
+        const response = await fetch(base + '/', { redirect: 'manual' });
+        if (response.status !== 200) { throw new Error('HTTP ' + response.status); }
+        return 'HTTP 200';
+    });
+
+    await check('http:// redirects to https', async function () {
+        const response = await fetch(httpBase + '/', { redirect: 'manual' });
+        if ([301, 302, 307, 308].indexOf(response.status) === -1) {
+            throw new Error('HTTP ' + response.status + ' - served in the clear');
+        }
+        const location = String(response.headers.get('location') || '');
+        if (location.indexOf('https://') !== 0) {
+            throw new Error('redirects to ' + (location || 'nowhere'));
+        }
+        return response.status + ' -> ' + location;
+    });
+
+    for (const header of ['strict-transport-security', 'content-security-policy',
+        'x-content-type-options', 'referrer-policy']) {
+        await check(header + ' header', async function () {
+            const response = await fetch(base + '/', { redirect: 'manual' });
+            const value = response.headers.get(header);
+            if (!value) { throw new Error('missing'); }
+            return String(value).slice(0, 60) + (value.length > 60 ? '…' : '');
+        });
+    }
+
+    await check('members API /api/health', async function () {
+        const response = await fetch(base + '/api/health');
+        const text = await response.text();
+        if (!response.ok) { throw new Error('HTTP ' + response.status + ' ' + text.slice(0, 60)); }
+        const data = JSON.parse(text);
+        if (!data.ok) { throw new Error('reported not ok'); }
+        return 'ok (' + (data.service || 'api') + ')';
+    });
+
+    await check('dashboard.html', async function () {
+        const response = await fetch(base + '/dashboard.html');
+        if (response.status !== 200) { throw new Error('HTTP ' + response.status); }
+        return 'HTTP 200';
+    });
+
+    await check('server source is not published', async function () {
+        const paths = ['/api/_lib/app.js', '/db/schema.sql', '/package.json',
+            '/vercel.json', '/tests/api.test.mjs'];
+        for (const pathname of paths) {
+            const response = await fetch(base + pathname);
+            if (response.status !== 404 && response.status !== 403) {
+                throw new Error(pathname + ' -> HTTP ' + response.status);
+            }
+        }
+        return paths.length + ' paths return 404/403';
+    });
+
+    console.log('Live check for ' + base + '\n');
+    results.forEach(function (item) {
+        console.log((item.ok ? '  PASS  ' : '  FAIL  ') + item.name +
+            (item.detail ? '  —  ' + item.detail : ''));
+    });
+    const failed = results.filter(function (item) { return !item.ok; }).length;
+    console.log('\n' + (results.length - failed) + '/' + results.length + ' checks pass.');
+    if (failed) {
+        console.log('Fixes: ' + [
+            'Cloudflare > SSL/TLS > Edge Certificates > Always Use HTTPS = On',
+            'or point the www CNAME at cname.vercel-dns.com (DNS only) after deploying to Vercel'
+        ].join('\n        '));
+        process.exitCode = 1;
+    }
+}
+
 async function main() {
+    if (FLAGS.has('--verify')) {
+        return verifyLive();
+    }
     console.log('Neon Legacies — go-live' + (DRY ? '  (DRY RUN — nothing changes)' : ''));
 
     // 1. Database --------------------------------------------------------
@@ -207,6 +299,9 @@ async function main() {
         console.log('  ZONE_ID / ACCOUNT_ID  from the Cloudflare dashboard URL');
         console.log('  DATABASE_URL          Neon dashboard → Connection string (pooled)');
         console.log('  GH_PAGES_TOKEN        classic PAT with "repo" (for Enforce HTTPS)');
+        console.log('\n  Or skip Cloudflare entirely: deploy to Vercel, then set the www CNAME');
+        console.log('  to cname.vercel-dns.com with Proxy = DNS only; vercel.json supplies');
+        console.log('  HSTS/CSP and Vercel 308s http -> https. Then: npm run verify:live');
         process.exitCode = DRY ? 0 : 1;
     } else {
         console.log('\nEverything requested was applied. Verify with:');
