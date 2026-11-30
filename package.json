@@ -26,6 +26,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@neon/config": "^1.14.8",
-    "@neondatabase/serverless": "^1.2.2"
+    "@neondatabase/serverless": "^1.2.2",
+    "puppeteer-core": "^25.19.0"
   }
 }

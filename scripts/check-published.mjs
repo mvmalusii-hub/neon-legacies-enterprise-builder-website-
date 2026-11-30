@@ -8,7 +8,8 @@
  * in public/. Run it after every change to the build script or to the root
  * of the repository.
  */
-import { readdir, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -72,6 +73,25 @@ await walk(OUT, function (file) {
 
 const html = await readdir(OUT);
 const pageCount = html.filter(function (name) { return name.endsWith('.html'); }).length;
+
+// Cache-busting: every page that loads main.css must reference its current
+// content hash, otherwise a stylesheet fix stays invisible for up to 4 hours
+// (GitHub Pages sends max-age=14400). Regenerate with tools/version-css.py.
+const cssPath = path.join(OUT, 'main.css');
+if (await exists(cssPath)) {
+    const digest = createHash('sha256').update(await readFile(cssPath))
+        .digest('hex').slice(0, 10);
+    const expected = 'href="main.css?v=' + digest + '"';
+    const linkPattern = /href="main\.css(\?v=[0-9a-f]+)?"/;
+    for (const name of html.filter(function (file) { return file.endsWith('.html'); })) {
+        const source = await readFile(path.join(OUT, name), 'utf8');
+        const link = source.match(linkPattern);
+        if (!link) { continue; }  // page has its own inline styles
+        if (link[0] !== expected) {
+            problems.push(name + ' links ' + link[0] + ' instead of ' + expected);
+        }
+    }
+}
 
 if (problems.length) {
     console.error('Publish check FAILED (' + problems.length + '):');

@@ -172,6 +172,12 @@ Also excluded from the published site.
 - Place PDF in `assets/pdfs/`.
 - Update the relevant HTML page to link to it.
 
+### Change the stylesheet
+- Edit `main.css`, then run `python3 tools/version-css.py` (rewrites
+  `main.css?v=<hash>` on every page that loads it). GitHub Pages serves CSS with
+  `max-age=14400`, so without the new URL a fix stays invisible for four hours.
+  `npm run build:verify` fails if any page links a stale hash.
+
 ### Replace the logo
 - Save your logo as `assets/images/logo.png`.
 - In `index.html`, replace the `.logo-placeholder` div with an `<img>` tag.
