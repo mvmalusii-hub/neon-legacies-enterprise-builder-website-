@@ -312,25 +312,36 @@ See `.gitignore` – excludes system files (`.DS_Store`), editor settings, temp 
 
 ## 🧩 To Do / Roadmap
 
-- [ ] Replace logo placeholder with actual logo image.
-- [ ] Add actual PDFs to `assets/pdfs/`.
-- [x] Connect contact form to a backend – `apps-script/Code.gs` (see its README).
-- [x] Sign in with Google – `auth.js` + `Auth.gs` (no OAuth client) or `Code.gs`.
-- [x] Auth.gs deployed as a web app and wired into `auth.js`
-  (`NEON_AUTH.authEndpoint`, deployment `AKfycbzi1M47…`; anonymous probe shows
-  Google's sign-in redirect, which is correct).
-- [x] Members backend: password auth with a real user store, orders, uploads and
-  scheduled jobs (`api/`, `db/schema.sql`, `dashboard.html`, `vercel.json`).
-- [ ] Deploy that backend to Vercel + Neon and point `www` at it
-  ([`docs/backend.md`](docs/backend.md)) – the static site keeps working until then.
+**Shipped**
+
+- [x] Contact form → Google Apps Script (`apps-script/Code.gs`); leads land in a Google Sheet.
+- [x] Sign in with Google (`auth.js` + `Auth.gs`, no OAuth client), `Auth.gs` deployed as a web app.
+- [x] Password sign-in with email verification — real user store (`users`, `sessions`,
+  `email_tokens` in Postgres), scrypt hashes, database-backed throttling, reset links.
+- [x] Member dashboard: orders, uploads (bytes in Postgres), daily cron
+  (`dashboard.html`, `api/`, `db/schema.sql`, `vercel.json`).
+- [x] Neon project provisioned (`neon.ts`: Postgres, Auth, Functions, AI Gateway, Realtime)
+  with the `agent_runs` audit table applied to the `production` branch.
+- [x] Orchestration phase 1: Onboard A2A worker, Neon CEO supervisor, audit trail
+  ([`docs/orchestration.md`](docs/orchestration.md)).
+- [x] One header on all 62 pages (7 entries + My account; services grouped into
+  Documents / Business / Compliance) and the two flyer pages at full width.
+- [x] Logo in place — no placeholder left.
+
+**Next**
+
+- [ ] Deploy the backend to Vercel + Neon and point `www` at it
+  ([`docs/backend.md`](docs/backend.md)) — the static site keeps working until then.
+- [ ] Raise the Neon AI Gateway daily spend limit (or top up DeepSeek): paid inference
+  currently returns 429 / 402. Meanwhile `CUSTOM_BASE_URL` (Ollama) or a funded
+  `DEEPSEEK_API_KEY` runs the CEO.
 - [ ] Link Google sign-in (`auth.js`) to the same `users` table.
-- [ ] Final check on the live site: press "Sign in with Google", pick an
-  account, confirm it returns to `profile.html` signed in and the Business Hub
-  opens.
-- [ ] Password sign-in / email verification (needs a user store in Apps Script).
+- [ ] Final live check: sign in with Google, confirm it returns to `profile.html` signed in
+  and the Business Hub opens.
+- [ ] Add actual PDFs to `assets/pdfs/` (the folder does not exist yet).
 - [ ] Add Google Analytics (optional).
 
 ---
 
-**Last updated:** May 2025  
+**Last updated:** November 2026  
 **Maintained by:** Neon Legacies Enterprise Builder(Pty) Ltd
