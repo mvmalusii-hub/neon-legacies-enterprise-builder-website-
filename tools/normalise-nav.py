@@ -20,17 +20,33 @@ import glob
 import re
 import sys
 
-SERVICES = [
-    ("3d-floor-plans.html", "🏗️ 3D Floor Plans"),
-    ("emergency-evacuation-plans.html", "🚨 Emergency Evacuation Plans"),
-    ("fds-roadmap-one-pager.html", "📁 FDS &amp; Roadmaps"),
-    ("personal-services.html", "🧑 Personal Services"),
-    ("business-support.html", "📊 Business Support"),
-    ("marketing-services.html", "🎨 Marketing Services"),
-    ("spaza-compliance.html", "🏪 Spaza Shop Compliance"),
-    ("liquor-licence.html", "🍷 Liquor Licence Application"),
-    ("order-documents.html", "📋 Order Documents"),
+SERVICES_GROUPS = [
+    ("Documents", [
+        ("3d-floor-plans.html", "🏗️ 3D Floor Plans"),
+        ("emergency-evacuation-plans.html", "🚨 Emergency Evacuation Plans"),
+        ("fds-roadmap-one-pager.html", "📁 FDS &amp; Roadmaps"),
+        ("order-documents.html", "📋 Order Documents"),
+        ("personal-services.html", "🧑 Personal Services"),
+    ]),
+    ("Business", [
+        ("business-support.html", "📊 Business Support"),
+        ("marketing-services.html", "🎨 Marketing Services"),
+        ("hire-admin.html", "👨‍💼 Hire Admin"),
+        ("artist-profile-service.html", "🎤 Artist Profiles"),
+        ("epk-studio.html", "🎬 EPK Studio"),
+        ("cv-coverletter-service.html", "📄 CV &amp; Cover Letter"),
+    ]),
+    ("Compliance", [
+        ("spaza-compliance.html", "🏪 Spaza Shop Compliance"),
+        ("liquor-licence.html", "🍷 Liquor Licence Application"),
+        ("id-passport-service.html", "🪪 ID / Passport"),
+        ("police-clearance-service.html", "👮 Police Clearance"),
+        ("uif-service.html", "📑 UIF Registration"),
+        ("sassa-grant-service.html", "🤝 SASSA Grant Support"),
+    ]),
 ]
+
+SERVICES = [item for _, items in SERVICES_GROUPS for item in items]
 
 TOP_LEVEL = [
     ("index.html", "Home"),
@@ -94,9 +110,12 @@ def render(current: str) -> str:
             lines.append(f'{indent}    <button class="dropbtn">Services '
                          '<i class="fas fa-chevron-down"></i></button>')
             lines.append(f'{indent}    <div class="dropdown-content">')
-            for service_href, service_label in SERVICES:
-                lines.append(f'{indent}        <a href="{service_href}"'
-                             f'{active_attr(service_href, current)}>{service_label}</a>')
+            for group_name, items in SERVICES_GROUPS:
+                lines.append(f'{indent}        <div class="dropdown-group-label">'
+                             f'{group_name}</div>')
+                for service_href, service_label in items:
+                    lines.append(f'{indent}        <a href="{service_href}"'
+                                 f'{active_attr(service_href, current)}>{service_label}</a>')
             lines.append(f"{indent}    </div>")
             lines.append(f"{indent}</div>")
     lines.append("        </nav>")
