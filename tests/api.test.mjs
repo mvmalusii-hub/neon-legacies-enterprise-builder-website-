@@ -22,6 +22,7 @@ process.env.MAIL_TRANSPORT = 'console';
 process.env.AUTH_EXPOSE_LINKS = 'true';
 process.env.AUTH_SESSION_DAYS = '30';
 process.env.CRON_SECRET = 'test-cron-secret';
+process.env.AUDIT_TOKEN = 'test-audit-token';
 process.env.APP_URL = 'https://www.neonlegacies.test';
 process.env.ADMIN_EMAILS = 'owner@neonlegacies.test';
 
@@ -516,6 +517,60 @@ test('a signup without a mailer fails loudly instead of creating a dead account'
 
     process.env.MAIL_TRANSPORT = savedTransport;
     process.env.AUTH_EXPOSE_LINKS = savedExpose;
+});
+
+test('agent runs are audited through a token-guarded endpoint', async () => {
+    const correlationId = '11111111-2222-4333-8444-555555555555';
+    const payloadBody = {
+        correlation_id: correlationId,
+        runs: [
+            {
+                correlation_id: correlationId, task_id: 'task-1', worker: 'onboard',
+                status: 'completed', summary: 'Construction: roadmap of 84 documents',
+                evidence: { industry: 'Construction', roadmap_size: 84 },
+                tokens_in: 120, tokens_out: 40, cost_estimate: 0.00012
+            },
+            {
+                correlation_id: correlationId, task_id: 'task-2', worker: 'ceo',
+                status: 'needs_human', summary: 'Escalated: conflicting classifications',
+                evidence: { conflicts: ['conflicting classifications: Construction (onboard)'] }
+            }
+        ]
+    };
+    const auth = { authorization: 'Bearer test-audit-token' };
+
+    const unauth = await route(ctx('POST', '/api/internal/agent-runs', {
+        body: payloadBody
+    }), db);
+    assert.equal(unauth.status, 401, 'audit endpoint is closed without the token');
+
+    const bad = await route(ctx('POST', '/api/internal/agent-runs', {
+        headers: auth,
+        body: {
+            correlation_id: correlationId,
+            runs: [{ correlation_id: correlationId, worker: 'onboard', status: 'weird' }]
+        }
+    }), db);
+    assert.equal(bad.status, 400);
+    assert.equal(payload(bad).error, 'invalid_run');
+
+    const ok = await route(ctx('POST', '/api/internal/agent-runs', {
+        headers: auth, body: payloadBody
+    }), db);
+    assert.equal(ok.status, 201);
+    assert.equal(payload(ok).inserted, 2);
+
+    const list = await route(ctx('GET',
+        '/api/internal/agent-runs?correlation_id=' + correlationId, { headers: auth }), db);
+    assert.equal(list.status, 200);
+    const runs = payload(list).runs;
+    assert.equal(runs.length, 2);
+    assert.equal(runs[0].worker, 'ceo', 'newest first');
+    assert.equal(runs[0].status, 'needs_human');
+    const onboard = runs.find(function (run) { return run.worker === 'onboard'; });
+    assert.deepEqual(onboard.evidence, { industry: 'Construction', roadmap_size: 84 });
+    assert.equal(onboard.tokensIn, 120);
+    assert.equal(onboard.costEstimate, 0.00012);
 });
 
 test('OPTIONS advertises the methods and HEAD sends no body', async () => {

@@ -43,6 +43,15 @@ PROVIDERS: Dict[str, Dict[str, Any]] = {
         "model": os.getenv("QWEN_MODEL", "qwen-plus"),
         "max_tokens": 1400,
     },
+    "neon": {
+        # Neon AI Gateway: one OpenAI-compatible endpoint for the whole catalog.
+        # base_url is resolved at call time by configure_gateway(), because the
+        # URL is injected by `neon deploy` (empty at import time on a laptop).
+        "base_url": "",
+        "api_key_env": "NEON_AI_GATEWAY_TOKEN",
+        "model": os.getenv("NEON_AI_GATEWAY_MODEL", "gpt-5-mini"),
+        "max_tokens": 1400,
+    },
 }
 
 AGENT_LIMITS = {"onboard": 320, "legis": 1400}
@@ -50,6 +59,34 @@ AGENT_LIMITS = {"onboard": 320, "legis": 1400}
 
 class AgentError(RuntimeError):
     pass
+
+
+def configure_gateway(model: Optional[str] = None) -> Dict[str, Any]:
+    """Point the `neon` provider at this branch's AI Gateway.
+
+    Reads NEON_AI_GATEWAY_BASE_URL (bare host, no path) + NEON_AI_GATEWAY_TOKEN,
+    which `neon deploy` / `neon env pull` inject. The OpenAI SDK appends the
+    dialect path, so the base URL must end in /v1 for chat completions.
+    """
+    base = os.getenv("NEON_AI_GATEWAY_BASE_URL", "").strip().rstrip("/")
+    if not base:
+        raise AgentError(
+            "NEON_AI_GATEWAY_BASE_URL is not set - run `neon env pull` or "
+            "`neon deploy`, or set PROVIDER=deepseek with DEEPSEEK_API_KEY.")
+    if not base.endswith("/v1"):
+        base = base + "/v1"
+    config = PROVIDERS["neon"]
+    config["base_url"] = base
+    config["model"] = (model or os.getenv("NEON_AI_GATEWAY_MODEL") or
+                       config["model"])
+    return config
+
+
+def default_provider() -> str:
+    """Gateway when it is configured, otherwise the existing DeepSeek/Qwen path."""
+    if os.getenv("NEON_AI_GATEWAY_TOKEN") and os.getenv("NEON_AI_GATEWAY_BASE_URL"):
+        return "neon"
+    return os.getenv("PROVIDER", "deepseek")
 
 
 def _here(*parts: str) -> str:
@@ -97,6 +134,8 @@ def call_agent(agent: str, user_message: str, provider: str = "deepseek",
     if provider not in PROVIDERS:
         raise ValueError(f"unknown provider: {provider}")
     config = PROVIDERS[provider]
+    if provider == "neon" and not config.get("base_url"):
+        config = configure_gateway()
     schema = schema or load_schema(agent)
     prompt = prompt or load_prompt(agent)
 
@@ -108,7 +147,16 @@ def call_agent(agent: str, user_message: str, provider: str = "deepseek",
             raise AgentError(f"{config['api_key_env']} is not set")
 
         def client_factory() -> Any:
-            return OpenAI(api_key=api_key, base_url=config["base_url"])
+            kwargs: Dict[str, Any] = {"api_key": api_key,
+                                      "base_url": config["base_url"]}
+            # Corporate/SANDBOX proxies terminate TLS with their own CA. Point
+            # AI_CA_BUNDLE at that bundle instead of disabling verification.
+            ca_bundle = os.getenv("AI_CA_BUNDLE")
+            if ca_bundle:
+                import httpx  # type: ignore
+
+                kwargs["http_client"] = httpx.Client(verify=ca_bundle)
+            return OpenAI(**kwargs)
 
     client = client_factory()
     messages: List[Dict[str, str]] = [

@@ -137,3 +137,26 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
     version    text PRIMARY KEY,
     applied_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- ------------------------------------------------------------
+-- 9. Agent runs - the orchestration audit trail
+--    One row per worker TaskResult, plus one for the CEO synthesis.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS agent_runs (
+    id             bigserial PRIMARY KEY,
+    correlation_id uuid NOT NULL,
+    task_id        text,
+    worker         text NOT NULL,
+    status         text NOT NULL
+                   CHECK (status IN ('completed', 'failed', 'needs_human')),
+    summary        text,
+    evidence       jsonb,
+    tokens_in      integer NOT NULL DEFAULT 0 CHECK (tokens_in >= 0),
+    tokens_out     integer NOT NULL DEFAULT 0 CHECK (tokens_out >= 0),
+    cost_estimate  numeric(12, 6) NOT NULL DEFAULT 0,
+    error          text,
+    created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS agent_runs_correlation_idx ON agent_runs (correlation_id);
+CREATE INDEX IF NOT EXISTS agent_runs_worker_idx      ON agent_runs (worker, created_at DESC);

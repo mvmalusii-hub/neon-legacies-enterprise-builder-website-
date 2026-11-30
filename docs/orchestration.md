@@ -1,8 +1,8 @@
 # Orchestration layer — target design vs. what exists
 
-Status: **design only**. Nothing in this document is deployed, and no Vercel
-service binding exists yet. It records the supervisor architecture, where the
-repository diverges from it, and the smallest verifiable slice to build first.
+Status: **phase 1 implemented** (2026-11-30). The Onboard worker, the A2A
+client, the CEO supervisor, the AI Gateway brain and the `agent_runs` audit
+trail all exist and are tested. Reg, Audit, Plana and Nex are still design-only.
 
 ## Target topology (supervisor pattern)
 
@@ -103,3 +103,74 @@ Open questions before phase 1: does the A2A wire contract have to be exact
 the CEO (DeepSeek/Qwen per `provider.py`, or the Neon AI Gateway that is now
 provisioned); and where `evidence` is persisted (Postgres table vs response
 only).
+
+---
+
+## Phase 1 - what shipped
+
+| File | What it does |
+|---|---|
+| `neon_agents/services/onboard_service.py` | FastAPI worker: `GET /.well-known/agent-card.json`, `POST /a2a/task` (JSON-RPC 2.0), `GET /healthz`. Reuses `onboard_prompt.txt` + `onboard_schema.json` through `provider.call_agent`, so output is schema-validated and repaired once before it is accepted. `ONBOARD_OFFLINE=1` gives a deterministic classifier for tests. |
+| `orchestration/a2a_client.py` | Discovery + JSON-RPC send + one retry; a transport/5xx failure becomes `status: failed` instead of an exception. |
+| `orchestration/neon_ceo.py` | Supervisor: plan → parallel delegation → conflict/failure detection → synthesis → escalation gate. Planning and synthesis call the **Neon AI Gateway**; if the model is unreachable it degrades to the intake router, records `planner unavailable…` as a conflict and escalates — a run is never lost. |
+| `orchestration/audit.py` | Posts every TaskResult plus the CEO synthesis to `POST /api/internal/agent-runs` with `AUDIT_TOKEN`. Uses `API_URL` (service binding) first, then `APP_URL`. Audit failures are logged, never raised. |
+| `orchestration/ceo_service.py` | HTTP face of the CEO: `POST /agents/run` guarded by `CEO_TOKEN`, workers discovered from bindings (`ONBOARD_URL`, …). |
+| `api/_lib/handlers/internal.js` | Token-guarded audit endpoint (POST batch ≤100 rows, GET by `correlation_id`/`worker`). |
+| `db/schema.sql` | `agent_runs` table (correlation_id, task_id, worker, status, summary, evidence jsonb, tokens, cost, error). |
+
+Wiring (validated against the Vercel schema):
+
+```json
+"onboard": { "runtime": "python3.12", "entrypoint": "neon_agents/services/onboard_service.py" },
+"ceo": {
+  "runtime": "python3.12", "entrypoint": "orchestration/ceo_service.py",
+  "bindings": [
+    { "type": "service", "service": "onboard", "format": "url", "env": "ONBOARD_URL" },
+    { "type": "service", "service": "api",     "format": "url", "env": "API_URL" }
+  ]
+},
+"rewrites": [ "/api/(.*) -> api", "/agents/(.*) -> ceo", "/(.*) -> web" ]
+```
+
+`onboard` has no rewrite (internal only). `ceo` is public on `/agents/*` because
+it needs an entry point for the dashboard, and is gated by `CEO_TOKEN`.
+
+## How to run it
+
+```bash
+npm run db:migrate            # adds agent_runs (idempotent)
+ONBOARD_OFFLINE=1 uvicorn neon_agents.services.onboard_service:app --port 8015
+USE_NEON=1 AUDIT_TOKEN=dev-audit-token node scripts/dev-server.mjs   # :8020
+APP_URL=http://localhost:8020 AUDIT_TOKEN=dev-audit-token \
+  python3 -c "import asyncio,json; from orchestration.a2a_client import A2AClient; \
+  from orchestration.audit import AuditClient; from orchestration.neon_ceo import CeoOrchestrator; \
+  print(json.dumps(asyncio.run(CeoOrchestrator({'onboard': A2AClient('http://localhost:8015')}, \
+  audit=AuditClient()).run('I run a construction company in Gauteng')), indent=2))"
+```
+
+Tests: `python3 -m pytest orchestration/tests -q` (12) and
+`python3 -m unittest discover -s neon_agents/tests` (40).
+
+## Findings from the live run
+
+1. **AI Gateway daily spend cap.** The gateway is reachable and the token works
+   (`/v1/models` → 69 models), but paid inference returns
+   `429 You've reached your AI Gateway daily spend limit` on this new
+   organisation. Only one zero-priced model exists (`gemini-nano-banana-2-1`,
+   an image model). The CEO handled it exactly as designed: degraded to Onboard,
+   recorded both failures as conflicts, escalated. To get model-driven planning,
+   add credits to the Neon org (Console → Billing → AI Gateway) or point
+   `CEO_MODEL` at an allowed model.
+2. **TLS through a filtering proxy.** Python's bundled certifi does not trust
+   the gateway's Amazon chain in this sandbox; curl/Node use the system store.
+   `AI_CA_BUNDLE=<system bundle>` makes the SDK verify properly — no
+   `verify=False` anywhere in the code.
+3. **Port 5432 is blocked here** (TCP accepted, reset after the SSL request), so
+   migrations and verification use the WebSocket driver. Vercel reaches 5432.
+4. **Audit worked on every run, including the degraded ones**: 4 runs produced
+   8 rows in `agent_runs` (one per worker + one per CEO synthesis).
+
+Still open: Reg/Audit/Plana/Nex need prompts, schemas and services; whether the
+CEO path should stay public with a token or become binding-only once the
+dashboard calls it through `api`; and whether `evidence` should be normalised
+into a table instead of jsonb blobs.

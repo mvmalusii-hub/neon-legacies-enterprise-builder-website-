@@ -21,7 +21,8 @@ const OUT = path.join(ROOT, 'public');
 const DENY_DIRS = new Set([
     'api', 'db', 'scripts', 'tests', 'docs', 'node_modules', 'vendor',
     '.git', '.github', '.cline-home', '.data', '.vercel', 'public',
-    'ceo', 'neon_agents', 'apps-script', 'cloudflare', 'layouts', 'tools'
+    'ceo', 'neon_agents', 'apps-script', 'cloudflare', 'layouts', 'tools',
+    'orchestration'
 ]);
 
 /** Build files and repo metadata that must not be downloadable. */
@@ -31,7 +32,7 @@ const DENY_FILES = new Set([
     '_config.yml', 'config.yml', '.gitignore', '.htaccess',
     'results_onboard_review.json',
     // Neon CLI config + Functions: server-side, not web assets.
-    'neon.ts', 'hello.ts', 'health.ts', 'skills-lock.json'
+    'neon.ts', 'hello.ts', 'health.ts', 'skills-lock.json', 'requirements.txt'
 ]);
 
 async function copyTree(from, to) {

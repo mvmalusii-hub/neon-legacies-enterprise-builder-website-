@@ -70,6 +70,11 @@ the pooled connection string.
 | `AUTH_MAX_FAILURES_PER_IP` | no | Default `30` |
 | `AUTH_EXPOSE_LINKS` | no | `true` returns the verify/reset link in the JSON instead of emailing it — **never in production** |
 | `MAIL_TRANSPORT` | no | `console` logs instead of sending (dev/test) |
+| `AUDIT_TOKEN` | for the CEO | Bearer token for `POST /api/internal/agent-runs`; unset disables the endpoint |
+| `CEO_TOKEN` | for the CEO | Bearer token for `POST /agents/run`; unset disables the CEO service |
+| `CEO_MODEL` | no | Gateway model for planning/synthesis (default `gpt-5-mini`) |
+| `AI_CA_BUNDLE` | no | Extra CA bundle for the AI Gateway SDK (corporate/filtering proxies) |
+| `API_URL`, `ONBOARD_URL` | injected | Service bindings — do not set these by hand |
 
 Signup deliberately refuses with HTTP 503 `mailer_not_configured` when email
 confirmation is required but no mailer is set, rather than creating accounts
@@ -233,6 +238,8 @@ All routes are JSON. Errors are
 | GET | `/api/uploads/:id` | cookie | owner/admin only, `Content-Disposition: attachment` |
 | DELETE | `/api/uploads/:id` | cookie | owner/admin only → 204 |
 | GET/POST | `/api/cron/daily` | `CRON_SECRET` | purges expired data; logs to `job_runs` |
+| POST | `/api/internal/agent-runs` | `AUDIT_TOKEN` | batch-inserts up to 100 orchestration rows (`agent_runs`) |
+| GET | `/api/internal/agent-runs` | `AUDIT_TOKEN` | reads the audit trail (`?correlation_id=`, `?worker=`, newest 200) |
 
 ### Upload from the browser or with curl
 

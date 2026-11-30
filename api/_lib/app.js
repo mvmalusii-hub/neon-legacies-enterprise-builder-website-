@@ -10,6 +10,7 @@ const http = require('./http');
 const authHandlers = require('./handlers/auth');
 const orderHandlers = require('./handlers/orders');
 const uploadHandlers = require('./handlers/uploads');
+const internalHandlers = require('./handlers/internal');
 const jobHandlers = require('./handlers/jobs');
 
 const UUID = '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})';
@@ -31,6 +32,8 @@ const ROUTES = [
     { methods: ['POST'], pattern: /^\/api\/uploads$/, handler: uploadHandlers.create },
     { methods: ['GET'], pattern: new RegExp('^/api/uploads/' + UUID + '$'), handler: uploadHandlers.download },
     { methods: ['DELETE'], pattern: new RegExp('^/api/uploads/' + UUID + '$'), handler: uploadHandlers.remove },
+    { methods: ['POST'], pattern: /^\/api\/internal\/agent-runs$/, handler: internalHandlers.create },
+    { methods: ['GET'], pattern: /^\/api\/internal\/agent-runs$/, handler: internalHandlers.list },
     { methods: ['GET', 'POST'], pattern: /^\/api\/cron\/daily$/, handler: jobHandlers.daily }
 ];
 

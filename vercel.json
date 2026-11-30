@@ -14,9 +14,18 @@
               "key": "Strict-Transport-Security",
               "value": "max-age=31536000; includeSubDomains"
             },
-            { "key": "X-Content-Type-Options", "value": "nosniff" },
-            { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-            { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "X-Frame-Options",
+              "value": "SAMEORIGIN"
+            },
             {
               "key": "Permissions-Policy",
               "value": "geolocation=(), camera=(), microphone=(), payment=(), usb=()"
@@ -33,7 +42,12 @@
         },
         {
           "source": "/dashboard.html",
-          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
         }
       ]
     },
@@ -43,21 +57,74 @@
       "entrypoint": "api/[...path].js",
       "installCommand": "npm ci --omit=dev",
       "functions": {
-        "api/**/*.js": { "memory": 1024, "maxDuration": 15 }
+        "api/**/*.js": {
+          "memory": 1024,
+          "maxDuration": 15
+        }
       },
       "headers": [
         {
           "source": "/(.*)",
-          "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            }
+          ]
+        }
+      ]
+    },
+    "onboard": {
+      "root": ".",
+      "runtime": "python3.12",
+      "entrypoint": "neon_agents/services/onboard_service.py",
+      "installCommand": "pip install -r requirements.txt"
+    },
+    "ceo": {
+      "root": ".",
+      "runtime": "python3.12",
+      "entrypoint": "orchestration/ceo_service.py",
+      "installCommand": "pip install -r requirements.txt",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "onboard",
+          "format": "url",
+          "env": "ONBOARD_URL"
+        },
+        {
+          "type": "service",
+          "service": "api",
+          "format": "url",
+          "env": "API_URL"
         }
       ]
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } },
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/agents/(.*)",
+      "destination": {
+        "service": "ceo"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ],
   "crons": [
-    { "path": "/api/cron/daily", "schedule": "0 3 * * *" }
+    {
+      "path": "/api/cron/daily",
+      "schedule": "0 3 * * *"
+    }
   ]
 }
