@@ -51,13 +51,14 @@ for (const required of ['index.html', 'dashboard.html', 'main.css', 'auth.js', '
 
 for (const forbidden of ['api', 'db', 'scripts', 'tests', 'docs', 'ceo', 'neon_agents',
     'apps-script', 'cloudflare', 'layouts', 'tools', 'package.json', 'vercel.json',
-    'README.md', '_config.yml', 'config.yml', '.htaccess']) {
+    'README.md', '_config.yml', 'config.yml', '.htaccess', 'neon.ts', 'hello.ts',
+    'skills-lock.json', '.agents', '.neon']) {
     if (await exists(path.join(OUT, forbidden))) {
         problems.push('published but should not be: ' + forbidden);
     }
 }
 
-const BAD_EXTENSIONS = ['.sql', '.gs', '.mjs', '.test.js', '.map'];
+const BAD_EXTENSIONS = ['.sql', '.gs', '.mjs', '.test.js', '.map', '.ts', '.tsx'];
 let files = 0;
 await walk(OUT, function (file) {
     files += 1;

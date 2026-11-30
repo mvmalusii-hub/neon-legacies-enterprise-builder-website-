@@ -15,11 +15,20 @@ import pg from 'pg';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const schemaPath = path.join(here, 'schema.sql');
 
-const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+const url = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL || '';
 if (!url) {
     console.error('DATABASE_URL is not set. Example:\n' +
         "  export DATABASE_URL='postgresql://user:pass@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require'");
     process.exit(1);
+}
+
+// Neon's postgres skill: run migrations over a direct (non-pooled) connection.
+// Transaction-level pooling can hand consecutive statements to different
+// backends, which breaks BEGIN … COMMIT in schema work.
+if (/-pooler\./.test(url) && !process.env.DATABASE_URL_DIRECT) {
+    console.warn('Note: this is a pooled connection. Schema migrations prefer the ' +
+        'direct one - set DATABASE_URL_DIRECT to the hostname without "-pooler".');
 }
 
 const local = /^postgres(ql)?:\/\/([^@/]*@)?(localhost|127\.0\.0\.1|\[::1\])/i.test(url);

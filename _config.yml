@@ -29,6 +29,9 @@ exclude:
   - neon_agents
   - ceo
   - .htaccess
+  # Neon CLI policy + Function stub are server-side, not web assets.
+  - neon.ts
+  - hello.ts
   # Members backend (Vercel functions + Postgres schema + tests). Publishing
   # any of these would hand out the server source and the SQL.
   - api

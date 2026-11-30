@@ -45,7 +45,24 @@ function getPool() {
             level: 'error', msg: 'postgres pool error', error: err.message
         }));
     });
+    attachForVercel(state.pool);
     return state.pool;
+}
+
+/**
+ * Neon's postgres skill: on Vercel use node-postgres with Fluid compute and
+ * `attachDatabasePool` so the runtime closes idle connections instead of
+ * leaving them to pile up between invocations. Absent locally (dev server and
+ * tests inject their own db), so this is best-effort by design.
+ */
+function attachForVercel(pool) {
+    try {
+        // eslint-disable-next-line global-require
+        const { attachDatabasePool } = require('@vercel/functions');
+        if (typeof attachDatabasePool === 'function') { attachDatabasePool(pool); }
+    } catch (err) {
+        /* not running on Vercel, or the helper is unavailable: nothing to do */
+    }
 }
 
 function query(text, params) {

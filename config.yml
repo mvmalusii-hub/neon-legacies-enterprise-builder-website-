@@ -69,6 +69,8 @@ exclude:
   - public
   - neon_agents
   - ceo
+  - neon.ts
+  - hello.ts
 
 # ==========================================
 # DEFAULTS

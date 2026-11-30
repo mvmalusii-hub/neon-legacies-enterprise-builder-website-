@@ -10,6 +10,11 @@ public/
 .data/
 npm-debug.log*
 
+# Neon CLI local state and agent skills (regenerate with `neon skills -y --agent cline-cli`)
+.neon
+.agents/
+skills-lock.json
+
 # Agent run output (artifacts are uploaded by the workflows instead)
 results_onboard.json
 result_legis.json

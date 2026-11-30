@@ -57,6 +57,7 @@ the pooled connection string.
 | Name | Required | Purpose |
 |---|---|---|
 | `DATABASE_URL` | yes | Neon **pooled** connection string |
+| `DATABASE_URL_DIRECT` | no | Direct (non-pooled) string; used only by `npm run db:migrate` |
 | `APP_URL` | yes | `https://www.neonlegacies.co.za` – used in email links and the Origin check |
 | `CRON_SECRET` | yes | Random string (`openssl rand -hex 32`); Vercel Cron sends it as a Bearer token |
 | `RESEND_API_KEY` | yes in production | Resend API key for verification / reset email |

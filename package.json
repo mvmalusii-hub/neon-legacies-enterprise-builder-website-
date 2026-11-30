@@ -16,9 +16,12 @@
     "build:verify": "node scripts/build-static.mjs && node scripts/check-published.mjs"
   },
   "dependencies": {
+    "@neon/env": "^2.1.11",
+    "@vercel/functions": "^3.12.0",
     "pg": "^8.13.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1"
+    "@electric-sql/pglite": "^0.6.1",
+    "@neon/config": "^1.14.8"
   }
 }

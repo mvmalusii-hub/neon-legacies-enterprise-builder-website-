@@ -29,7 +29,9 @@ const DENY_FILES = new Set([
     'package.json', 'package-lock.json', 'vercel.json', 'Gemfile',
     'Gemfile.lock', 'CNAME', 'README.md', 'WEBSITE_TEST_REPORT.md',
     '_config.yml', 'config.yml', '.gitignore', '.htaccess',
-    'results_onboard_review.json'
+    'results_onboard_review.json',
+    // Neon CLI config: server-side policy, not a web asset.
+    'neon.ts', 'hello.ts', 'skills-lock.json'
 ]);
 
 async function copyTree(from, to) {
