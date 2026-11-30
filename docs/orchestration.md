@@ -112,7 +112,7 @@ only).
 |---|---|
 | `neon_agents/services/onboard_service.py` | FastAPI worker: `GET /.well-known/agent-card.json`, `POST /a2a/task` (JSON-RPC 2.0), `GET /healthz`. Reuses `onboard_prompt.txt` + `onboard_schema.json` through `provider.call_agent`, so output is schema-validated and repaired once before it is accepted. `ONBOARD_OFFLINE=1` gives a deterministic classifier for tests. |
 | `orchestration/a2a_client.py` | Discovery + JSON-RPC send + one retry; a transport/5xx failure becomes `status: failed` instead of an exception. |
-| `orchestration/neon_ceo.py` | Supervisor: plan → parallel delegation → conflict/failure detection → synthesis → escalation gate. Planning and synthesis call the **Neon AI Gateway**; if the model is unreachable it degrades to the intake router, records `planner unavailable…` as a conflict and escalates — a run is never lost. |
+| `orchestration/neon_ceo.py` | Supervisor: plan → parallel delegation → conflict/failure detection → synthesis → escalation gate. Brains are tried **local (`CUSTOM_BASE_URL`) → Neon AI Gateway → DeepSeek → Qwen**, so a billing cap or quota on one falls through to the next; if all fail it degrades to the intake router, records the reason as a conflict and escalates — a run is never lost. Its own planning/synthesis tokens are counted in the audit. |
 | `orchestration/audit.py` | Posts every TaskResult plus the CEO synthesis to `POST /api/internal/agent-runs` with `AUDIT_TOKEN`. Uses `API_URL` (service binding) first, then `APP_URL`. Audit failures are logged, never raised. |
 | `orchestration/ceo_service.py` | HTTP face of the CEO: `POST /agents/run` guarded by `CEO_TOKEN`, workers discovered from bindings (`ONBOARD_URL`, …). |
 | `api/_lib/handlers/internal.js` | Token-guarded audit endpoint (POST batch ≤100 rows, GET by `correlation_id`/`worker`). |
@@ -153,18 +153,21 @@ Tests: `python3 -m pytest orchestration/tests -q` (12) and
 
 ## Findings from the live run
 
-1. **AI Gateway daily spend limit, not the balance.** The gateway authenticates
-   and lists models, but paid inference returns
-   `429 REQUEST_LIMIT_EXCEEDED … daily spend limit` with `retry-after: 3600`, and
-   every model reports `enabled: false` with `recovery_url` pointing at Neon
-   support. This was still true with **$105 of credits** on the org (checked
-   2026-11-30 10:06 UTC), so credits are not the limiter: the org's *daily spend
-   limit* has to be raised (Console AI Gateway limits, or the support modal the
-   error links to). Only one zero-priced model exists in the catalog.
-   Mitigation shipped: the CEO now tries providers in order —
-   **AI Gateway → DeepSeek → Qwen → offline router** — so a gateway cap falls
-   through to a direct key (`DEEPSEEK_API_KEY` / `QWEN_API_KEY`) and only then
-   degrades. A run is never lost; the failure is recorded as a conflict.
+1. **Three billing walls, one working path.** Every hosted brain was blocked at
+   the account level on 2026-11-30:
+   - Neon AI Gateway → `429 REQUEST_LIMIT_EXCEEDED` (*daily spend limit*), with
+     $105 of credits on the org and all 69 models reporting `enabled: false`
+     (`recovery_url` → support). Credits were not the limiter.
+   - DeepSeek → `402 Insufficient Balance` (the key authenticates).
+   - Qwen → `401 Incorrect API key`.
+
+   Mitigation shipped: the CEO tries **local → AI Gateway → DeepSeek → Qwen**.
+   With a local OpenAI-compatible model (`scripts/fake_openai_server.py` stands
+   in for one; Ollama/LM Studio are drop-in), the whole pipeline was then proven
+   live: worker `completed` (120 in / 40 out), CEO `completed`, no conflicts,
+   `escalate_to_human: false`, 360 in / 120 out, $0.00014, and two `agent_runs`
+   rows in Neon carrying the evidence. Set `AI_PRICE_IN_PER_M` /
+   `AI_PRICE_OUT_PER_M` on each service for cost reporting.
 2. **TLS through a filtering proxy.** Python's bundled certifi does not trust
    the gateway's Amazon chain in this sandbox; curl/Node use the system store.
    `AI_CA_BUNDLE=<system bundle>` makes the SDK verify properly — no

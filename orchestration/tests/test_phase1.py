@@ -99,6 +99,17 @@ def test_malformed_envelopes_are_rejected():
 
 
 # ---------------------------------------------------------------- client --
+def test_offline_double_passes_the_real_validator(monkeypatch):
+    """The deterministic double must satisfy validate_onboard, not just 'look' valid."""
+    from neon_agents.validate import validate_onboard
+
+    monkeypatch.setenv("ONBOARD_OFFLINE", "1")
+    for text in ("I run a construction company in Gauteng",
+                 "something nobody can classify at all"):
+        result = onboard.build_task_result(text)
+        assert validate_onboard(result["evidence"]) == [], text
+
+
 def test_client_discovers_and_sends_over_asgi():
     async def scenario():
         transport = httpx.ASGITransport(app=onboard.app)

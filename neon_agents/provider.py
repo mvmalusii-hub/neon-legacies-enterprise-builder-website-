@@ -52,6 +52,15 @@ PROVIDERS: Dict[str, Dict[str, Any]] = {
         "model": os.getenv("NEON_AI_GATEWAY_MODEL", "gpt-5-mini"),
         "max_tokens": 1400,
     },
+    "custom": {
+        # Any OpenAI-compatible endpoint you run yourself: Ollama, LM Studio,
+        # vLLM, llama.cpp. Same rule as ceo/: a local model is free, so try it
+        # before a metered API.
+        "base_url": os.getenv("CUSTOM_BASE_URL", ""),
+        "api_key_env": "CUSTOM_API_KEY",
+        "model": os.getenv("CUSTOM_MODEL", "local-model"),
+        "max_tokens": 1400,
+    },
 }
 
 AGENT_LIMITS = {"onboard": 320, "legis": 1400}
@@ -83,7 +92,9 @@ def configure_gateway(model: Optional[str] = None) -> Dict[str, Any]:
 
 
 def default_provider() -> str:
-    """Gateway when it is configured, otherwise the existing DeepSeek/Qwen path."""
+    """Local model first, then the gateway, then DeepSeek/Qwen keys."""
+    if os.getenv("CUSTOM_BASE_URL"):
+        return "custom"
     if os.getenv("NEON_AI_GATEWAY_TOKEN") and os.getenv("NEON_AI_GATEWAY_BASE_URL"):
         return "neon"
     return os.getenv("PROVIDER", "deepseek")
@@ -144,7 +155,11 @@ def call_agent(agent: str, user_message: str, provider: str = "deepseek",
 
         api_key = os.getenv(config["api_key_env"])
         if not api_key:
-            raise AgentError(f"{config['api_key_env']} is not set")
+            # OpenAI-compatible local servers (Ollama, LM Studio) need no key.
+            if provider == "custom":
+                api_key = "local"
+            else:
+                raise AgentError(f"{config['api_key_env']} is not set")
 
         def client_factory() -> Any:
             kwargs: Dict[str, Any] = {"api_key": api_key,

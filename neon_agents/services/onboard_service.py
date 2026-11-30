@@ -80,7 +80,7 @@ def _offline_result(description: str) -> Dict[str, Any]:
             "SARS tax registration",
             "COIDA Letter of Good Standing (LOGS)",
         ],
-        "compliance_bodies": ["CIPC", "SARS", "COIDA"],
+        "compliance_bodies": ["CIPC", "SARS", "COIDA / Compensation Fund"],
         "confidence": "high",
     }
 

@@ -73,6 +73,10 @@ the pooled connection string.
 | `AUDIT_TOKEN` | for the CEO | Bearer token for `POST /api/internal/agent-runs`; unset disables the endpoint |
 | `CEO_TOKEN` | for the CEO | Bearer token for `POST /agents/run`; unset disables the CEO service |
 | `CEO_MODEL` | no | Gateway model for planning/synthesis (default `gpt-5-mini`) |
+| `CUSTOM_BASE_URL` | no | Any OpenAI-compatible endpoint (Ollama `http://127.0.0.1:11434/v1`, LM Studio, vLLM) — tried **first**, free |
+| `CUSTOM_MODEL` | no | Model id for `CUSTOM_BASE_URL` (default `local-model`) |
+| `CUSTOM_API_KEY` | no | Only if the local server checks one |
+| `AI_PRICE_IN_PER_M` / `AI_PRICE_OUT_PER_M` | no | USD per 1M tokens, used to fill `cost_estimate` in `agent_runs` |
 | `AI_CA_BUNDLE` | no | Extra CA bundle for the AI Gateway SDK (corporate/filtering proxies) |
 | `API_URL`, `ONBOARD_URL` | injected | Service bindings — do not set these by hand |
 

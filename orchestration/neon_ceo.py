@@ -73,6 +73,8 @@ class CeoOrchestrator:
         self.offline = (os.getenv("CEO_OFFLINE") == "1") if offline is None else offline
         self.model = model or os.getenv("CEO_MODEL") or os.getenv("NEON_AI_GATEWAY_MODEL")
         self.timeout = timeout
+        # The CEO's own planning/synthesis spend, separate from worker spend.
+        self.llm_usage = {"tokens_in": 0, "tokens_out": 0}
 
     # -- model calls ------------------------------------------------------
     def _providers(self) -> list[str]:
@@ -85,6 +87,8 @@ class CeoOrchestrator:
         from neon_agents import provider as agent_provider
 
         order: list[str] = []
+        if os.getenv("CUSTOM_BASE_URL"):
+            order.append("custom")
         if os.getenv("NEON_AI_GATEWAY_TOKEN") and os.getenv("NEON_AI_GATEWAY_BASE_URL"):
             order.append("neon")
         for name in ("deepseek", "qwen"):
@@ -102,6 +106,8 @@ class CeoOrchestrator:
         else:
             config = agent_provider.PROVIDERS[name]
         api_key = os.getenv(config["api_key_env"], "")
+        if not api_key and name == "custom":
+            api_key = "local"  # Ollama/LM Studio need no key
         if not api_key:
             raise RuntimeError(f"{config['api_key_env']} is not set")
 
@@ -119,6 +125,10 @@ class CeoOrchestrator:
             max_tokens=max_tokens,
             response_format={"type": "json_object"},
         )
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            self.llm_usage["tokens_in"] += int(getattr(usage, "prompt_tokens", 0) or 0)
+            self.llm_usage["tokens_out"] += int(getattr(usage, "completion_tokens", 0) or 0)
         return _json_from(response.choices[0].message.content or "")
 
     def _llm_json(self, system: str, user: str, max_tokens: int = 800) -> Dict[str, Any]:
@@ -249,6 +259,14 @@ class CeoOrchestrator:
                 "conflicts": [], "escalate_to_human": True}
 
         conflicts += list(synthesis.get("conflicts") or [])
+
+        # The supervisor's own planning + synthesis spend belongs in the run
+        # total as well, otherwise the audit under-reports the real cost.
+        usage_total["tokens_in"] += self.llm_usage["tokens_in"]
+        usage_total["tokens_out"] += self.llm_usage["tokens_out"]
+        usage_total["cost_estimate"] = round(
+            usage_total["cost_estimate"] + _cost(self.llm_usage["tokens_in"],
+                                                 self.llm_usage["tokens_out"]), 6)
         escalate = (any(result.get("status") != "completed" for result in results)
                     or bool(conflicts)
                     or bool(synthesis.get("escalate_to_human")))
@@ -277,15 +295,26 @@ class CeoOrchestrator:
             "summary": (payload.get("final_answer") or "")[:1000],
             "evidence": {"tasks_delegated": payload["tasks_delegated"],
                          "conflicts": payload["conflicts"]},
-            "tokens_in": payload["usage"]["tokens_in"],
-            "tokens_out": payload["usage"]["tokens_out"],
-            "cost_estimate": payload["usage"]["cost_estimate"],
+            "tokens_in": self.llm_usage["tokens_in"],
+            "tokens_out": self.llm_usage["tokens_out"],
+            "cost_estimate": _cost(self.llm_usage["tokens_in"],
+                                   self.llm_usage["tokens_out"]),
             "error": None,
         })
         try:
             await self.audit.record_many(rows)
         except Exception as exc:  # never lose a run because audit failed
             log.warning(json.dumps({"event": "audit_exception", "error": str(exc)}))
+
+
+def _cost(tokens_in: int, tokens_out: int) -> float:
+    """Optional pricing (USD per 1M tokens) from the environment."""
+    try:
+        price_in = float(os.getenv("AI_PRICE_IN_PER_M", "0"))
+        price_out = float(os.getenv("AI_PRICE_OUT_PER_M", "0"))
+    except ValueError:
+        return 0.0
+    return round((tokens_in * price_in + tokens_out * price_out) / 1_000_000, 6)
 
 
 def _industry_conflicts(results: List[Dict[str, Any]]) -> List[str]:
