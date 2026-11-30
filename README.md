@@ -96,7 +96,7 @@ a server and a database. That backend ships in this repository:
 - `api/[...path].js` – one Vercel function serving every `/api/*` route
 - `db/schema.sql` + `npm run db:migrate` – users, sessions, orders, uploads, job log
 - `dashboard.html` – member dashboard (vanilla JS, every value server-checked)
-- `vercel.json` – static build (`public/`), security headers, daily cron
+- `vercel.json` – two Vercel services (`web` static + `api` Node), security headers, daily cron
 
 ```bash
 npm install

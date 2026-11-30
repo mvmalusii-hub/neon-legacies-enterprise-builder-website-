@@ -14,7 +14,6 @@ import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { PGlite } from '@electric-sql/pglite';
 
 const require = createRequire(import.meta.url);
 const { route } = require('../api/_lib/app.js');
@@ -22,17 +21,41 @@ const { route } = require('../api/_lib/app.js');
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const PORT = Number(process.env.PORT || 8000);
 const DATA_DIR = process.env.PGLITE_DATA_DIR || path.join(ROOT, '.data', 'pglite');
+const USE_NEON = process.env.USE_NEON === '1';
 
 process.env.APP_URL = process.env.APP_URL || ('http://localhost:' + PORT);
 process.env.AUTH_REQUIRE_VERIFIED_EMAIL =
     process.env.AUTH_REQUIRE_VERIFIED_EMAIL || 'false';
 process.env.MAIL_TRANSPORT = process.env.MAIL_TRANSPORT || 'console';
 
-await mkdir(DATA_DIR, { recursive: true });
-const pg = new PGlite(DATA_DIR);
-await pg.waitReady;
-await pg.exec(await readFile(path.join(ROOT, 'db', 'schema.sql'), 'utf8'));
-const db = { query: (text, params) => pg.query(text, params) };
+let db;
+let databaseLabel;
+if (USE_NEON) {
+    // Run the real app against the real branch: the WebSocket driver works
+    // from networks that cannot open 5432 (the deployed app still uses pg).
+    if (!process.env.DATABASE_URL) {
+        console.error('USE_NEON=1 needs DATABASE_URL (or `neon env pull`).');
+        process.exit(1);
+    }
+    const { Pool } = await import('@neondatabase/serverless');
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    const tables = await pool.query(
+        `select count(*)::int as n from information_schema.tables
+          where table_schema = current_schema() and table_type = 'BASE TABLE'`);
+    if (!tables.rows[0].n) {
+        console.warn('Warning: the branch has no tables. Run `npm run db:migrate`.');
+    }
+    db = { query: (text, params) => pool.query(text, params) };
+    databaseLabel = 'Neon branch over WebSocket (' + new URL(process.env.DATABASE_URL).host + ')';
+} else {
+    const { PGlite } = await import('@electric-sql/pglite');
+    await mkdir(DATA_DIR, { recursive: true });
+    const pg = new PGlite(DATA_DIR);
+    await pg.waitReady;
+    await pg.exec(await readFile(path.join(ROOT, 'db', 'schema.sql'), 'utf8'));
+    db = { query: (text, params) => pg.query(text, params) };
+    databaseLabel = 'PGlite at ' + DATA_DIR;
+}
 
 const TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -137,7 +160,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, function () {
     console.log('Neon Legacies dev server: http://localhost:' + PORT);
-    console.log('Database: PGlite at ' + DATA_DIR);
+    console.log('Database: ' + databaseLabel);
     console.log('Email verification: ' +
         (process.env.AUTH_REQUIRE_VERIFIED_EMAIL === 'false'
             ? 'off (dev) - signup signs you straight in'

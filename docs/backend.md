@@ -79,15 +79,43 @@ nobody can activate.
 
 ## 3. Deploy to Vercel
 
+`vercel.json` uses **Vercel services**: one project, two independently built
+services, one domain.
+
+| Service | Root | What it is | Public path |
+|---|---|---|---|
+| `web` | `.` | static site: `node scripts/build-static.mjs` → `public/` | `/` (catch-all) |
+| `api` | `.` | `api/[...path].js` on `nodejs24.x` — auth, orders, uploads, cron | `/api/*` |
+
+```json
+"rewrites": [
+  { "source": "/api/(.*)", "destination": { "service": "api" } },
+  { "source": "/(.*)",   "destination": { "service": "web" } }
+]
+```
+
+Both services are public (the browser calls `/api/*`), so **no service bindings
+are needed**: neither service calls the other server-side. `web` cannot — it is
+static — and `api` only talks to Neon (`DATABASE_URL`), Resend and Google, all
+external. If a future service needs another one internally, declare a binding on
+the *caller*:
+
+```json
+"bindings": [{ "type": "service", "service": "internal-name", "format": "url", "env": "INTERNAL_URL" }]
+```
+
 1. <https://vercel.com/new> → import the GitHub repository
    (`mvmalusii-hub/neon-legacies-enterprise-builder-website-`).
-2. Framework preset: **Other**. Build settings come from `vercel.json`
-   (`npm ci --omit=dev` → `node scripts/build-static.mjs` → output `public/`).
+2. Leave the framework preset on **Other** — `vercel.json` sets the build
+   (`npm ci --omit=dev` → `node scripts/build-static.mjs` → `public/`) and the
+   runtime per service. (The repo has a `Gemfile` for GitHub Pages; detection
+   must not switch the project to Jekyll.)
 3. Add the environment variables above, then **Deploy**.
 4. Check it:
    ```bash
    curl -s https://<project>.vercel.app/api/health      # {"ok":true,…}
    curl -sI https://<project>.vercel.app/dashboard.html  # 200
+   npx vercel dev                                        # all services locally
    ```
 
 `scripts/build-static.mjs` copies only site files into `public/`; `api/`,
