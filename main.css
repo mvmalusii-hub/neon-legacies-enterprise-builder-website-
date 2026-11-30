@@ -2734,6 +2734,7 @@ h3 {
 .flyer-hero-copy {
     position: relative;
     z-index: 2;
+    width: 100%;
     padding: 64px 30px;
 }
 .flyer-hero h1 {
