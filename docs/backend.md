@@ -104,6 +104,32 @@ curl -s -H "Authorization: Bearer $CRON_SECRET" https://<project>.vercel.app/api
 
 ---
 
+### One command, if you would rather not click through dashboards
+
+```bash
+DATABASE_URL='postgresql://…-pooler…' \
+VERCEL_TOKEN='…' \
+CLOUDFLARE_API_TOKEN='…' ZONE_ID='…' ACCOUNT_ID='…' \
+GH_PAGES_TOKEN='…' CRON_SECRET="$(openssl rand -hex 32)" \
+RESEND_API_KEY='re_…' APP_URL='https://www.neonlegacies.co.za' \
+  npm run go-live -- --apply
+```
+
+`scripts/go-live.mjs` applies the schema, links the Vercel project, sets the
+environment variables, deploys to production, turns on Pages "Enforce HTTPS",
+turns on Cloudflare "Always Use HTTPS", deploys the security-headers Worker and
+— only with `--switch-dns` — repoints `www` at Vercel. Without `--apply` it is a
+dry run: it prints every call it would make and then lists the credentials that
+are still missing. Each step is skipped, never guessed, when its credential is
+absent.
+
+Token scopes: `VERCEL_TOKEN` from <https://vercel.com/account/tokens>;
+`CLOUDFLARE_API_TOKEN` with *Workers Scripts:Edit*, *Zone:Edit* and
+*Zone Settings:Edit*; `GH_PAGES_TOKEN` is a classic PAT with `repo`
+(the app token CI uses deliberately has no `workflows`/Pages write).
+
+---
+
 ## 4. Moving the domain from GitHub Pages to Vercel
 
 GitHub Pages stays live until you switch, so do it in this order:

@@ -107,7 +107,8 @@ npm run build:verify   # proves no server source or secret is published
 
 To deploy: import the repository in Vercel, add `DATABASE_URL` (Neon's **pooled**
 connection string), `APP_URL`, `CRON_SECRET` and `RESEND_API_KEY`, deploy, then
-run `npm run db:migrate` once against that database. The full runbook —
+run `npm run db:migrate` once against that database. Or do all of it in one go
+with `npm run go-live -- --apply` (dry run by default). The full runbook —
 environment table, API reference, security model, cron and the DNS cutover from
 GitHub Pages — is in [`docs/backend.md`](docs/backend.md).
 
