@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SARS Tax Registration | Neon Legacies Enterprise Builder</title>
+    <link rel="stylesheet" href="main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="logo">Neon Legacies</div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="business-support.html">Business Support</a>
+        </nav>
+    </header>
+    <main>
+        <h1>SARS Tax Registration</h1>
+        <p>Register your business for Income Tax, PAYE, and VAT with SARS</p>
+        <form id="sarsForm">
+            <input type="text" placeholder="Full name" required>
+            <input type="email" placeholder="Email address" required>
+            <select required>
+                <option value="">Select tax type</option>
+                <option value="income-tax">Income Tax</option>
+                <option value="paye">PAYE (Employees)</option>
+                <option value="vat">VAT Registration</option>
+            </select>
+            <input type="text" placeholder="Business address" required>
+            <textarea rows="3" placeholder="Tell us about your business"></textarea>
+            <button type="submit" class="btn" style="width:100%; justify-content:center; background:#1a1a2e; color:white;"><i class="fas fa-paper-plane"></i> Submit</button>
+        </form>
+    </main>
+    <script src="app.js"></script>
+</body>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('sarsForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const name = form.querySelector('input[placeholder="Full name"]').value.trim();
+                if (!name) {
+                    document.getElementById('sarsFormFeedback').innerHTML = '<span style="color:#b91c1c;">Please enter your name.</span>';
+                    return;
+                }
+                document.getElementById('sarsFormFeedback').innerHTML = '<span style="color:#1e6f3f;">✅ Thanks ' + name + '! I\'ll contact you within 2 hours to discuss your SARS tax registration.</span>';
+                form.reset();
+                setTimeout(() => { document.getElementById('sarsFormFeedback').innerHTML = ""; }, 6000);
+            });
+        }
+    });
+</script>
+</html>
