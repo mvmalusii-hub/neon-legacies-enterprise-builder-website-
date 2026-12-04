@@ -16,17 +16,85 @@
         </nav>
     </header>
     <main>
-        <h1>CIPC Company Registration</h1>
-        <form id="cipcForm">
-            <div class="form-group"><input type="text" placeholder="Full name" required></div>
-            <div class="form-group"><input type="text" placeholder="Company name (Pty Ltd)" required></div>
-            <div class="form-group"><select required><option value="">Select company type</option><option value="pty-ltd">Pty Ltd</option><option value="npc">NPC (Non-Profit Company)</option><option value="sole-proprietor">Sole Proprietor</option></select></div>
-            <div class="form-group"><input type="text" placeholder="Registration address" required></div>
-            <div class="form-group"><input type="email" placeholder="Email address" required></div>
-            <div class="form-group"><input type="tel" placeholder="Phone number" required></div>
-            <div class="form-group"><textarea rows="3" placeholder="Tell us about your business"></textarea></div>
-            <button type="submit" class="btn" style="width:100%; background:#1a1a2e; color:white;"><i class="fas fa-paper-plane"></i> Submit & Get Started</button>
-        </form>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>Enterprise Menu</h3>
+                <p>Advanced features</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="profile.html"><i class="fas fa-user-plus"></i> 01 Profile / Create Profile</a></li>
+                <li><a href="partners.html"><i class="fas fa-handshake"></i> 02 Our Partners</a></li>
+                <li><a href="international.html"><i class="fas fa-globe"></i> 03 International Partners</a></li>
+                <li><a href="strategic-growth.html"><i class="fas fa-chart-line"></i> 04 Strategic Growth</a></li>
+                <li><a href="business-partners.html"><i class="fas fa-building"></i> 05 Business Partners</a></li>
+                <li><a href="market-leads.html"><i class="fas fa-satellite-dish"></i> 06 Real Time Market Leads</a></li>
+                <li><a href="business-hub.html"><i class="fas fa-users"></i> 07 Business Hub</a></li>
+                <li><a href="hire-admin.html"><i class="fas fa-user-tie"></i> 08 Hire Our Admin</a></li>
+                <li><a href="referral.html"><i class="fas fa-gift"></i> 09 Referral Program</a></li>
+                <li><a href="logout.html"><i class="fas fa-sign-out-alt"></i> 10 Profile Log Out</a></li>
+            </ul>
+        </aside>
+        <div class="app-container">
+            <h1>CIPC Company Registration</h1>
+            <div class="grid-3">
+            <div class="card premium-card">
+                <i class="fas fa-building"></i>
+                <h3>Register Your Company</h3>
+                <p>Get your Pty Ltd, NPC, or Sole Proprietor registered with CIPC quickly and hassle-free.</p>
+                <form id="cipcForm">
+                    <div class="form-group"><input type="text" placeholder="Full name" required></div>
+                    <div class="form-group"><input type="text" placeholder="Company name (Pty Ltd)" required></div>
+                    <div class="form-group"><select required><option value="">Select company type</option><option value="pty-ltd">Pty Ltd</option><option value="npc">NPC (Non-Profit Company)</option><option value="sole-proprietor">Sole Proprietor</option></select></div>
+                    <div class="form-group"><input type="text" placeholder="Registration address" required></div>
+                    <div class="form-group"><input type="email" placeholder="Email address" required></div>
+                    <div class="form-group"><input type="tel" placeholder="Phone number" required></div>
+                    <div class="form-group"><textarea rows="3" placeholder="Tell us about your business"></textarea></div>
+                    <button type="submit" class="btn" style="width:100%; background:#1a1a2e; color:white;"><i class="fas fa-paper-plane"></i> Submit & Get Started</button>
+                </form>
+                <div id="cipcFormFeedback" style="margin-top:0.7rem; font-size:0.9rem;"></div>
+            </div>
+            <div class="card premium-card">
+                <i class="fas fa-check-circle"></i>
+                <h3>What's Included</h3>
+                <div class="included-grid">
+                    <div class="included-item"><i class="fas fa-folder"></i><h3>Name Reservation</h3><p>We reserve your desired company name with CIPC.</p></div>
+                    <div class="included-item"><i class="fas fa-file-contract"></i><h3>MOI Preparation</h3><p>Memorandum of Incorporation drafted and filed.</p></div>
+                    <div class="included-item"><i class="fas fa-id-card"></i><h3>CIPC Registration</h3><p>Full company registration with CIPC.</p></div>
+                    <div class="included-item"><i class="fas fa-calendar"></i><h3>Document Delivery</h3><p>Registration documents within 5‑10 working days.</p></div>
+                </div>
+            </div>
+            <div class="card premium-card">
+                <i class="fas fa-coins"></i>
+                <h3>Registration Fee</h3>
+                <p>Our professional fee for CIPC company registration is <strong>R 1,250</strong> (excl. VAT). Government fees (name reservation R 100 – R 450) are paid directly by you.</p>
+                <a href="pricing.html" class="btn btn-outline" style="margin-top:1rem;">View full pricing</a>
+            </div>
+        </div>
+        <section>
+            <h2 class="section-title">🤔 Why N/LEB for CIPC Registration?</h2>
+            <div class="why-grid">
+                <div class="why-card">
+                    <i class="fas fa-clock"></i>
+                    <h3>Fast &amp; Reliable</h3>
+                    <p>Most registrations completed within 5‑10 working days – not weeks or months.</p>
+                </div>
+                <div class="why-card">
+                    <i class="fas fa-coins"></i>
+                    <h3>Fixed Fees</h3>
+                    <p>No hourly billing. You know the exact price before we start.</p>
+                </div>
+                <div class="why-card">
+                    <i class="fas fa-user-tie"></i>
+                    <h3>Founder‑Led</h3>
+                    <p>Msimelelo personally handles your application – no call centres.</p>
+                </div>
+                <div class="why-card">
+                    <i class="fas fa-file-signature"></i>
+                    <h3>POPIA Compliant</h3>
+                    <p>Your business information is handled with strict confidentiality.</p>
+                </div>
+            </div>
+        </section>
     </main>
     <script src="app.js"></script>
 </body>
