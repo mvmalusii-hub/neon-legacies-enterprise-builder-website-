@@ -3,10 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CIPC Company Registration</title>
+    <title>CIPC Company Registration | Neon Legacies</title>
     <link rel="stylesheet" href="main.css">
-    <!-- Google Search Console Verification -->
-    <meta name="google-site-verification" content="REPLACE_WITH_YOUR_VERIFICATION_CODE">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
 <body>
@@ -20,29 +18,19 @@
     <main>
         <h1>CIPC Company Registration</h1>
         <form id="cipcForm">
-            <input type="text" placeholder="Full name" required>
-            <input type="text" placeholder="Company name" required>
-            <button type="submit">Submit</button>
+            <div class="form-group"><input type="text" placeholder="Full name" required></div>
+            <div class="form-group"><input type="text" placeholder="Company name (Pty Ltd)" required></div>
+            <div class="form-group"><select required><option value="">Select company type</option><option value="pty-ltd">Pty Ltd</option><option value="npc">NPC (Non-Profit Company)</option><option value="sole-proprietor">Sole Proprietor</option></select></div>
+            <div class="form-group"><input type="text" placeholder="Registration address" required></div>
+            <div class="form-group"><input type="email" placeholder="Email address" required></div>
+            <div class="form-group"><input type="tel" placeholder="Phone number" required></div>
+            <div class="form-group"><textarea rows="3" placeholder="Tell us about your business"></textarea></div>
+            <button type="submit" class="btn" style="width:100%; background:#1a1a2e; color:white;"><i class="fas fa-paper-plane"></i> Submit & Get Started</button>
         </form>
     </main>
     <script src="app.js"></script>
 </body>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const form = document.getElementById('cipcForm');
-        if (form) {
-            form.addEventListener('submit', function(e) {
-                e.preventDefault();
-                const name = form.querySelector('input[placeholder="Full name"]').value.trim();
-                if (!name) {
-                    document.getElementById('cipcFormFeedback').innerHTML = '<span style="color:#b91c1c;">Please enter your name.</span>';
-                    return;
-                }
-                document.getElementById('cipcFormFeedback').innerHTML = '<span style="color:#1e6f3f;">✅ Thanks ' + name + '! I\'ll contact you within 2 hours to discuss your CIPC registration.</span>';
-                form.reset();
-                setTimeout(() => { document.getElementById('cipcFormFeedback').innerHTML = ""; }, 6000);
-            });
-        }
-    });
-</script>
 </html>
+ <!DOCTYPE html>
+ <html lang="en">
+ <meta charset="UTF-8">
