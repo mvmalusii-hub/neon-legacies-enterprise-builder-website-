@@ -2435,8 +2435,8 @@
             // Paste the deployed /exec URL + the shared token from
             // apps-script/Code.gs. Until then the order is queued locally.
             // Accepts the bare deployment ID or the full .../exec URL.
-            const LEAD_ID = 'AKfycbzM082roGPD0iDJy8XgmSdFATcPS8Ma5b2Y7XtAAEiO';
-            const LEAD_ENDPOINT = LEAD_ID.indexOf('https://script.google.com/') === 0
+            const LEAD_ID = 'AKfycbx4s7TJrANrjWe14wV9dnAGWWJkcAtjKJ-4rZl9_UvKDGGTa8JLONE8tlBrW7DjsFW1';
+            const LEAD_ENDPOINT = LEAD_ID.indexOf('https://script.google.com/macros/s/AKfycbx4s7TJrANrjWe14wV9dnAGWWJkcAtjKJ-4rZl9_UvKDGGTa8JLONE8tlBrW7DjsFW1/exec') === 0
                 ? LEAD_ID
                 : (LEAD_ID ? 'https://script.google.com/macros/s/' + LEAD_ID + '/exec' : '');
             const LEAD_TOKEN = '32bb90901d4b2c3323c1bb87cb08940f341040813634abc0';
