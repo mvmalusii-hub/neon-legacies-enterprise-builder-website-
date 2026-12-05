@@ -13,7 +13,7 @@
 // ============================================================
 window.NEON_LEADS = {
     // Accepts the bare deployment ID or the full .../exec URL.
-    endpoint: 'AKfycbzM082roGPD0iDJy8XgmSdFATcPS8Ma5b2Y7XtAAEiO',
+    endpoint: 'https://script.google.com/macros/s/AKfycbx4s7TJrANrjWe14wV9dnAGWWJkcAtjKJ-4rZl9_UvKDGGTa8JLONE8tlBrW7DjsFW1/exec',
     token: '32bb90901d4b2c3323c1bb87cb08940f341040813634abc0', // must match Code.gs CONFIG.SHARED_TOKEN
     queueKey: 'neonLeadQueue',
 
