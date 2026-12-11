@@ -2436,10 +2436,10 @@
             // apps-script/Code.gs. Until then the order is queued locally.
             // Accepts the bare deployment ID or the full .../exec URL.
             const LEAD_ID = 'AKfycbx4s7TJrANrjWe14wV9dnAGWWJkcAtjKJ-4rZl9_UvKDGGTa8JLONE8tlBrW7DjsFW1';
-            const LEAD_ENDPOINT = LEAD_ID.indexOf('https://script.google.com/macros/s/AKfycbz2XfbGbH-AvEJxGhCMJJMytygEgzLfgjOFHR-WV_oIIryEA6aHU3iS_ydqqmw8NHfSwQ/exec') === 0
+            const LEAD_ENDPOINT = LEAD_ID.indexOf('https://script.google.com/macros/s/AKfycbxRbkYgtf5XTkCYXatkDvXTHJQF6SC4t6LLHcEwPgQxTP4amOqYWNnG7dr5wvLp06KZYg/exec') === 0
                 ? LEAD_ID
                 : (LEAD_ID ? 'https://script.google.com/macros/s/' + LEAD_ID + '/exec' : '');
-            const LEAD_TOKEN = '32bb90901d4b2c3323c1bb87cb08940f341040813634abc0';
+            const LEAD_TOKEN = '60900ee8b8cf06ba640031883e7d9628041d08e34b86558b';
             payload.formType = 'Order';
             payload.token = LEAD_TOKEN;
             payload.id = 'order-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
