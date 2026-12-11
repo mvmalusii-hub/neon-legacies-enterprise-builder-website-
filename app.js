@@ -13,8 +13,8 @@
 // ============================================================
 window.NEON_LEADS = {
     // Accepts the bare deployment ID or the full .../exec URL.
-    endpoint: 'https://script.google.com/macros/s/AKfycbz2XfbGbH-AvEJxGhCMJJMytygEgzLfgjOFHR-WV_oIIryEA6aHU3iS_ydqqmw8NHfSwQ/exec',
-    token: '32bb90901d4b2c3323c1bb87cb08940f341040813634abc0', // must match Code.gs CONFIG.SHARED_TOKEN
+    endpoint: 'https://script.google.com/macros/s/AKfycbxRbkYgtf5XTkCYXatkDvXTHJQF6SC4t6LLHcEwPgQxTP4amOqYWNnG7dr5wvLp06KZYg/exec',
+    token: '60900ee8b8cf06ba640031883e7d9628041d08e34b86558b', // must match Code.gs CONFIG.SHARED_TOKEN
     queueKey: 'neonLeadQueue',
 
     /** Builds the /exec URL from a full URL or a bare deployment ID. */
