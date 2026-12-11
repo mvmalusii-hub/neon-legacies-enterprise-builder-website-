@@ -12,8 +12,8 @@
 //  Until then submissions are queued in localStorage so nothing is lost.
 // ============================================================
 window.NEON_LEADS = {
-    endpoint: 'YOUR_APPS_SCRIPT_WEB_APP_URL',   // e.g. https://script.google.com/macros/s/AKfy…/exec
-    token: 'REPLACE_WITH_A_LONG_RANDOM_STRING', // must match Code.gs CONFIG.SHARED_TOKEN
+    endpoint: 'https://script.google.com/macros/s/AKfycbxRbkYgtf5XTkCYXatkDvXTHJQF6SC4t6LLHcEwPgQxTP4amOqYWNnG7dr5wvLp06KZYg/exec',   // e.g. https://script.google.com/macros/s/AKfy…/exec
+    token: '60900ee8b8cf06ba640031883e7d9628041d08e34b86558b', // must match Code.gs CONFIG.SHARED_TOKEN
     queueKey: 'neonLeadQueue',
 
     isConfigured: function () {
