@@ -13,6 +13,7 @@
 exclude:
   - Gemfile
   - Gemfile.lock
+  - WEBSITE_TEST_REPORT.md
   - node_modules
   - vendor
   - README.md
